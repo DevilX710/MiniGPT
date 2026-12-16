@@ -1,0 +1,79 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <meta name="theme-color" content="#101014">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black">
+    <meta name="apple-mobile-web-app-title" content="MiniGPT">
+    <title>MiniGPT - AI Chat</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+    <div class="app">
+
+        <header class="topbar">
+            <button class="menu-btn" id="menuBtn">☰</button>
+            <div class="brand">
+                <span class="brand-icon">✦</span>
+                <span>MiniGPT</span>
+            </div>
+            <button class="new-chat-btn" id="newChatBtn">＋</button>
+        </header>
+
+        <main class="chat-area" id="chatArea">
+
+            <div class="welcome" id="welcome">
+                <div class="welcome-icon">✦</div>
+                <h1>What can I help with?</h1>
+                <p>Your personal AI assistant.</p>
+
+                <div class="suggestions">
+                    <button class="suggestion" data-prompt="Explain something difficult in simple words.">
+                        <span>📚</span>
+                        Explain something
+                    </button>
+
+                    <button class="suggestion" data-prompt="Give me some creative ideas for a project.">
+                        <span>💡</span>
+                        Generate ideas
+                    </button>
+
+                    <button class="suggestion" data-prompt="Help me write something professionally.">
+                        <span>✍️</span>
+                        Help me write
+                    </button>
+
+                    <button class="suggestion" data-prompt="Teach me something interesting today.">
+                        <span>🧠</span>
+                        Teach me something
+                    </button>
+                </div>
+            </div>
+
+            <div class="messages" id="messages"></div>
+
+        </main>
+
+        <footer class="input-area">
+            <div class="input-box">
+                <textarea
+                    id="messageInput"
+                    placeholder="Message MiniGPT..."
+                    rows="1"
+                    maxlength="4000"
+                ></textarea>
+
+                <button id="sendBtn" class="send-btn">↑</button>
+            </div>
+            <p class="disclaimer">MiniGPT can make mistakes. Check important information.</p>
+        </footer>
+
+    </div>
+
+    <script src="script.js"></script>
+</body>
+</html>

@@ -1,0 +1,28 @@
+
+/* iOS 12 Safari compatibility fixes */
+
+.brand > * + * {
+    margin-left: 9px;
+}
+
+.input-box > * + * {
+    margin-left: 10px;
+}
+
+.messages > * + * {
+    margin-top: 20px;
+}
+
+.message-actions > * + * {
+    margin-left: 12px;
+}
+
+/* Prevent input layout issues */
+.input-box textarea {
+    min-width: 0;
+}
+
+/* Better older iPhone viewport support */
+.app {
+    min-height: 0;
+}
