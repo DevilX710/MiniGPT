@@ -1,0 +1,16 @@
+{
+  "name": "MiniGPT",
+  "short_name": "MiniGPT",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#080709",
+  "theme_color": "#080709",
+  "icons": [
+    {
+      "src": "/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    }
+  ]
+}
