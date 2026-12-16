@@ -32,7 +32,7 @@ button{-webkit-appearance:none;appearance:none;cursor:pointer}
 .topbar:after{content:"";position:absolute;bottom:-1px;left:0;width:100%;height:1px;background:linear-gradient(90deg,transparent,rgba(143,48,75,.30),rgba(181,106,120,.20),transparent)}
 .brand{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);display:flex;align-items:center;white-space:nowrap;font-size:17px;font-weight:750;letter-spacing:-.7px;color:#f8f7fb}
 .brand-accent{color:#D99AA8}
-.brand-icon{width:31px;height:31px;margin-right:10px;display:inline-flex;align-items:center;justify-content:center;border:1px solid rgba(143,48,75,.48);border-radius:10px;background:linear-gradient(145deg,rgba(139,92,246,.24),rgba(181,106,120,.10));box-shadow:0 0 22px rgba(143,48,75,.16),inset 0 1px rgba(255,255,255,.12)}
+.brand-icon{width:31px;height:31px;margin-right:10px;display:inline-flex;align-items:center;justify-content:center;border:1px solid rgba(143,48,75,.48);border-radius:10px;background:linear-gradient(145deg,rgba(143,48,75,.24),rgba(181,106,120,.10));box-shadow:0 0 22px rgba(143,48,75,.16),inset 0 1px rgba(255,255,255,.12)}
 .brand-icon svg{width:19px;height:19px;fill:none;stroke:#E6B5C0;stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round}
 .brand-status{width:6px;height:6px;margin-left:9px;border-radius:50%;background:#C17A88;box-shadow:0 0 9px rgba(181,106,120,.7)}
 .menu-btn,.new-chat-btn{width:40px;height:40px;display:inline-flex;align-items:center;justify-content:center;border:1px solid var(--border);border-radius:12px;background:rgba(255,255,255,.025);color:#aaa8b2;transition:background .18s ease,border-color .18s ease,color .18s ease}
@@ -43,7 +43,7 @@ button{-webkit-appearance:none;appearance:none;cursor:pointer}
 /* Main welcome */
 .chat-area{position:relative;width:100%;max-width:var(--content);flex:1;margin:0 auto;padding:38px 28px 220px}
 .welcome{max-width:650px;margin:0 auto;padding-top:clamp(32px,7vh,76px);text-align:center}
-.welcome-orbit{position:relative;width:86px;height:86px;margin:0 auto 22px;display:flex;align-items:center;justify-content:center;border:1px solid rgba(143,48,75,.24);border-radius:27px;background:linear-gradient(145deg,rgba(139,92,246,.11),rgba(181,106,120,.05));box-shadow:0 14px 55px rgba(0,0,0,.25),inset 0 1px rgba(255,255,255,.08)}
+.welcome-orbit{position:relative;width:86px;height:86px;margin:0 auto 22px;display:flex;align-items:center;justify-content:center;border:1px solid rgba(143,48,75,.24);border-radius:27px;background:linear-gradient(145deg,rgba(143,48,75,.11),rgba(181,106,120,.05));box-shadow:0 14px 55px rgba(0,0,0,.25),inset 0 1px rgba(255,255,255,.08)}
 .welcome-orbit:before{content:"";position:absolute;inset:7px;border:1px solid rgba(255,255,255,.055);border-radius:21px}
 .welcome-icon{width:56px;height:56px;display:flex;align-items:center;justify-content:center;border-radius:19px;background:linear-gradient(145deg,#8F304B,#68243A 70%,#8C3D50);box-shadow:0 8px 25px rgba(143,48,75,.32),inset 0 1px rgba(255,255,255,.28)}
 .welcome-icon svg{width:38px;height:38px;fill:none;stroke:#fff;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
@@ -56,9 +56,9 @@ button{-webkit-appearance:none;appearance:none;cursor:pointer}
 /* Feature prompt cards */
 .suggestions{max-width:590px;margin:37px auto 0;display:flex;flex-wrap:wrap;justify-content:center;text-align:left}
 .suggestion{position:relative;width:calc(50% - 10px);min-height:83px;margin:0 5px 10px;padding:14px 13px;display:flex;align-items:center;border:1px solid var(--border);border-radius:15px;background:linear-gradient(145deg,rgba(27,27,33,.96),rgba(17,17,21,.96));color:#e7e5eb;text-align:left;transition:transform .18s ease,border-color .18s ease,background .18s ease,box-shadow .18s ease}
-.suggestion:hover{transform:translateY(-2px);border-color:rgba(139,92,246,.38);background:linear-gradient(145deg,rgba(38,31,53,.98),rgba(18,22,27,.98));box-shadow:0 9px 25px rgba(0,0,0,.2),0 0 20px rgba(143,48,75,.07)}
+.suggestion:hover{transform:translateY(-2px);border-color:rgba(143,48,75,.38);background:linear-gradient(145deg,rgba(49,25,33,.98),rgba(27,18,21,.98));box-shadow:0 9px 25px rgba(0,0,0,.2),0 0 20px rgba(143,48,75,.07)}
 .suggestion:active{transform:translateY(0)}
-.suggestion-icon{width:42px;height:42px;flex:0 0 42px;margin-right:12px;display:flex;align-items:center;justify-content:center;border:1px solid rgba(255,255,255,.07);border-radius:13px;background:rgba(139,92,246,.12)}
+.suggestion-icon{width:42px;height:42px;flex:0 0 42px;margin-right:12px;display:flex;align-items:center;justify-content:center;border:1px solid rgba(255,255,255,.07);border-radius:13px;background:rgba(143,48,75,.12)}
 .suggestion-icon svg{width:21px;height:21px;fill:none;stroke:#D99AA8;stroke-width:1.55;stroke-linecap:round;stroke-linejoin:round}
 .icon-ideas{background:rgba(181,106,120,.10)}.icon-ideas svg{stroke:#D5A0AA}
 .icon-write{background:rgba(143,48,75,.13)}.icon-discover{background:rgba(143,48,75,.10)}.icon-discover svg{stroke:#D99AA8}
@@ -135,8 +135,8 @@ button:focus-visible{outline:2px solid rgba(224,166,180,.8);outline-offset:3px}
 
 
 /* Functional navigation drawer */
-.sidebar-backdrop{position:fixed;z-index:8;inset:0;background:rgba(0,0,0,.62);opacity:0;visibility:hidden;transition:opacity .22s ease,visibility .22s ease}
-.sidebar{position:fixed;z-index:9;top:0;bottom:0;left:0;width: min(310px,86vw);padding:24px 18px 18px;display:flex;flex-direction:column;background:#151013;border-right:1px solid rgba(181,106,120,.22);box-shadow:18px 0 55px rgba(0,0,0,.4);transform:translateX(-105%);transition:transform .24s ease}
+ .sidebar-backdrop{position:fixed;z-index:8;top:0;right:0;bottom:0;left:0;background:rgba(0,0,0,.62);opacity:0;visibility:hidden;transition:opacity .22s ease,visibility .22s ease}
+.sidebar{position:fixed;z-index:9;top:0;bottom:0;left:0;width:310px;max-width:86vw;padding:24px 18px 18px;display:flex;flex-direction:column;background:#151013;border-right:1px solid rgba(181,106,120,.22);box-shadow:18px 0 55px rgba(0,0,0,.4);transform:translateX(-105%);transition:transform .24s ease}
 body.menu-open .sidebar{transform:translateX(0)}
 body.menu-open .sidebar-backdrop{opacity:1;visibility:visible}
 .sidebar-heading{display:flex;align-items:center;justify-content:space-between;color:#B98A94;font-size:10px;font-weight:700;letter-spacing:1.8px}
