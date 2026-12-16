@@ -26,6 +26,22 @@
             </button>
         </header>
 
+        <div class="sidebar-backdrop" id="sidebarBackdrop"></div>
+        <aside class="sidebar" id="sidebar" aria-hidden="true">
+            <div class="sidebar-heading">
+                <span>YOUR WORKSPACE</span>
+                <button class="sidebar-close" id="sidebarClose" aria-label="Close menu">×</button>
+            </div>
+            <button class="sidebar-new-chat" id="sidebarNewChat">
+                <span class="sidebar-plus">＋</span> New conversation
+            </button>
+            <div class="history-heading">RECENT CHATS</div>
+            <div class="history-list" id="historyList">
+                <div class="history-empty">Your conversations will appear here.</div>
+            </div>
+            <div class="sidebar-footer">MiniGPT <span>•</span> Personal AI workspace</div>
+        </aside>
+
         <main class="chat-area" id="chatArea">
             <div class="welcome" id="welcome">
                 <div class="welcome-orbit">
