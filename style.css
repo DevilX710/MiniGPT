@@ -302,3 +302,27 @@ body.account-open{overflow:hidden}
     color:#fff;background:#3b2630;border-color:#B56A78;
     box-shadow:0 0 0 2px rgba(181,106,120,.12)
 }
+
+
+/* AI memory manager */
+.memory-open-btn{width:100%;margin:9px 0 13px;padding:11px 12px;border:1px solid rgba(181,106,120,.22);border-radius:10px;background:rgba(143,48,75,.09);color:#D9A0AC;text-align:left;font-size:11px;font-weight:650}
+.memory-open-btn:hover{background:rgba(143,48,75,.17)}
+.memory-backdrop{position:fixed;z-index:35;top:0;right:0;bottom:0;left:0;padding:18px;display:flex;align-items:center;justify-content:center;background:rgba(0,0,0,.78);-webkit-backdrop-filter:blur(7px);backdrop-filter:blur(7px)}
+.memory-backdrop[hidden]{display:none!important}
+.memory-modal{position:relative;width:100%;max-width:420px;max-height:88vh;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:27px 22px 20px;border:1px solid rgba(181,106,120,.24);border-radius:21px;background:linear-gradient(150deg,#211519,#100D0F 72%);box-shadow:0 24px 90px rgba(0,0,0,.65);text-align:center}
+.memory-close{position:absolute;top:11px;right:13px;width:31px;height:31px;border:1px solid rgba(255,255,255,.08);border-radius:9px;background:#21171B;color:#d8c5cb;font-size:22px}
+.memory-mark{width:39px;height:39px;margin:0 auto 12px;display:flex;align-items:center;justify-content:center;border:1px solid rgba(181,106,120,.35);border-radius:13px;background:rgba(143,48,75,.18);color:#E3A6B4;font-size:22px}
+.memory-modal h2{margin:0;color:#F7F1F3;font-size:20px}
+.memory-modal>p{margin:9px 0 18px;color:#9e9297;font-size:11px;line-height:1.55}
+#memoryForm{display:flex;gap:7px}
+#memoryInput{flex:1;min-width:0;height:42px;padding:0 11px;border:1px solid rgba(255,255,255,.11);border-radius:10px;outline:0;background:#100D0F;color:#f7f1f3;font-size:12px}
+#memoryInput:focus{border-color:rgba(181,106,120,.65)}
+#memoryForm button{padding:0 12px;border:0;border-radius:10px;background:linear-gradient(135deg,#B85B73,#802941);color:#fff;font-size:11px;font-weight:700}
+.memory-list{margin-top:15px;text-align:left}
+.memory-empty{padding:15px 8px;color:#84767d;text-align:center;font-size:11px}
+.memory-item{display:flex;align-items:center;gap:8px;margin:6px 0;padding:10px 11px;border:1px solid rgba(255,255,255,.07);border-radius:10px;background:rgba(255,255,255,.025);color:#D9CDD1;font-size:11px;line-height:1.5}
+.memory-item span{flex:1;min-width:0;overflow-wrap:anywhere}
+.memory-delete{width:25px;height:25px;flex:0 0 25px;border:1px solid rgba(181,106,120,.17);border-radius:7px;background:rgba(143,48,75,.12);color:#D99AA8;font-size:17px;line-height:1}
+.memory-note{margin-top:15px;padding-top:12px;border-top:1px solid rgba(255,255,255,.07);color:#756970;font-size:9px;line-height:1.45}
+body.memory-open{overflow:hidden}
+@media(max-width:700px){.memory-modal{padding:25px 16px 17px;border-radius:18px}#memoryForm{gap:6px}#memoryForm button{padding:0 9px}}
