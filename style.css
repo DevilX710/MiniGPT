@@ -334,3 +334,11 @@ body.memory-open{overflow:hidden}
 .voice-btn:active{background:rgba(143,48,75,.18)}
 .voice-btn:disabled{opacity:.5}
 @media(max-width:700px){.voice-btn{width:30px;flex-basis:30px;margin-right:4px}.input-box .attach-btn{width:30px;flex-basis:30px;margin-right:4px}}
+
+
+/* Conversation personality selector */
+.composer-tools{display:flex;align-items:center;justify-content:flex-end;gap:8px;margin:0 4px 8px}
+.composer-tools label{color:#81747A;font-size:9px;font-weight:700;letter-spacing:1.3px}
+.composer-tools select{max-width:160px;height:29px;padding:0 25px 0 10px;border:1px solid rgba(181,106,120,.22);border-radius:9px;outline:0;background:#171114;color:#D9CDD1;font-size:10px}
+.composer-tools select:focus{border-color:rgba(181,106,120,.65)}
+@media(max-width:700px){.composer-tools{margin-bottom:7px}.composer-tools select{height:28px;font-size:10px}}
