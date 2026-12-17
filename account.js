@@ -269,7 +269,7 @@
         authSubmit.disabled = true;
         authSubmit.textContent = mode === "signup" ? "Creating account…" : "Signing in…";
         var request = mode === "signup"
-            ? authRequest("signup", { email: email, password: password })
+            ? authRequest("signup?redirect_to=" + encodeURIComponent(window.location.origin), { email: email, password: password })
             : authRequest("token?grant_type=password", { email: email, password: password });
         request.then(function (data) {
             if (saveAuthSession(data)) {
