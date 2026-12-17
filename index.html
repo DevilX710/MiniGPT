@@ -86,7 +86,10 @@
         <footer class="input-area">
             <div class="composer-shell">
                 <div class="composer-label"><span class="composer-live"></span> READY WHEN YOU ARE</div>
+                <div id="imagePreview" class="image-preview" hidden><img id="imagePreviewImg" alt="Selected image"><button type="button" id="removeImageBtn" aria-label="Remove image">×</button></div>
                 <div class="input-box">
+                    <input id="imageInput" type="file" accept="image/*" hidden>
+                    <button type="button" id="attachImageBtn" class="attach-btn" aria-label="Add image" title="Add image"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="4"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="M21 15l-5-5L5 21"/></svg></button>
                     <textarea id="messageInput" placeholder="Ask anything, explore an idea..." rows="1" maxlength="4000"></textarea>
                     <button id="sendBtn" class="send-btn" aria-label="Send message">
                         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V5M6 11l6-6 6 6"/></svg>
