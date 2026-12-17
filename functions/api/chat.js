@@ -69,8 +69,8 @@ export async function onRequestPost(context) {
             if (parts.length) messages.push({ role: message.role, content: parts });
         }
 
-        if (messages.length === 0) {
-            return Response.json({ error: "Please send a message." }, { status: 400 });
+        if (messages.length === 0 || !messages.some(function (message) { return message.role === "user"; })) {
+            return Response.json({ error: "Please send a user message." }, { status: 400 });
         }
 
         const apiKey = context.env.OPENROUTER_API_KEY;
