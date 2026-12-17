@@ -49,6 +49,11 @@
             if (typeof conversation !== "undefined") conversation = [];
             if (typeof messagesContainer !== "undefined") messagesContainer.innerHTML = "";
             if (typeof welcome !== "undefined") welcome.style.display = "block";
+            if (typeof messageInput !== "undefined") {
+                messageInput.value = "";
+                messageInput.style.height = "25px";
+            }
+            if (typeof clearSelectedImage === "function") clearSelectedImage();
             if (typeof currentChatId !== "undefined") currentChatId = Date.now().toString() + Math.random().toString(36).slice(2, 6);
         }
         setStorageScope();
@@ -243,16 +248,20 @@
     }
     function loadCloudChats() {
         if (!session || !currentUser) return Promise.resolve();
+        var ownerId = currentUser.id;
         return apiRequest("conversations?select=id,title,updated_at,created_at&order=updated_at.desc&limit=40")
             .then(function (cloudChats) {
+                if (!session || !currentUser || currentUser.id !== ownerId) return;
                 var localChats = loadHistory();
                 var merged = localChats.slice();
                 var chain = Promise.resolve();
                 (cloudChats || []).forEach(function (cloud) {
                     chain = chain.then(function () {
+                        if (!session || !currentUser || currentUser.id !== ownerId) return null;
                         return apiRequest("messages?select=role,content,created_at&conversation_id=eq." +
                             encodeURIComponent(cloud.id) + "&order=created_at.asc&limit=200")
                             .then(function (rows) {
+                                if (!session || !currentUser || currentUser.id !== ownerId) return;
                                 var existing = null;
                                 for (var i = 0; i < merged.length; i++) {
                                     if (merged[i].remoteId === cloud.id) { existing = merged[i]; break; }
@@ -276,6 +285,7 @@
                     });
                 });
                 return chain.then(function () {
+                    if (!session || !currentUser || currentUser.id !== ownerId) return;
                     merged.sort(function (a, b) { return (b.updated || 0) - (a.updated || 0); });
                     try { localStorage.setItem(STORAGE_KEY, JSON.stringify(merged.slice(0, 40))); } catch (e) {}
                     renderHistory();
