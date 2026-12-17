@@ -1,0 +1,313 @@
+/* MiniGPT accounts + private cloud chat sync. iOS 12-friendly, no framework. */
+(function () {
+    var SUPABASE_URL = "https://thohehmsxvyperpwfngm.supabase.co";
+    var SUPABASE_KEY = "sb_publishable_FrMDQr-nMjskm8p61t79qQ_zbxE3Fl2";
+    var SESSION_KEY = "minigpt_supabase_session";
+    var session = readSession();
+    var currentUser = session && session.user ? session.user : null;
+    var mode = "signin";
+    var syncQueue = Promise.resolve();
+    var remoteIds = {};
+    var syncedCounts = {};
+
+    var accountBtn = document.getElementById("accountBtn");
+    var accountBackdrop = document.getElementById("accountBackdrop");
+    var accountClose = document.getElementById("accountClose");
+    var authForm = document.getElementById("authForm");
+    var authEmail = document.getElementById("authEmail");
+    var authPassword = document.getElementById("authPassword");
+    var authSubmit = document.getElementById("authSubmit");
+    var authModeToggle = document.getElementById("authModeToggle");
+    var authMessage = document.getElementById("authMessage");
+    var authFormPanel = document.getElementById("authFormPanel");
+    var accountUserPanel = document.getElementById("accountUserPanel");
+    var accountEmail = document.getElementById("accountEmail");
+    var accountSignOut = document.getElementById("accountSignOut");
+
+    function readSession() {
+        try { return JSON.parse(localStorage.getItem(SESSION_KEY) || "null"); }
+        catch (e) { return null; }
+    }
+    function storeSession(value) {
+        session = value;
+        currentUser = value && value.user ? value.user : null;
+        try {
+            if (value) localStorage.setItem(SESSION_KEY, JSON.stringify(value));
+            else localStorage.removeItem(SESSION_KEY);
+        } catch (e) {}
+        updateAccountUI();
+    }
+    function updateAccountUI() {
+        if (currentUser) {
+            var email = currentUser.email || "Your account";
+            accountBtn.textContent = email.charAt(0).toUpperCase();
+            accountBtn.setAttribute("aria-label", "Account: " + email);
+            accountEmail.textContent = email;
+            authFormPanel.hidden = true;
+            accountUserPanel.hidden = false;
+        } else {
+            accountBtn.textContent = "Sign in";
+            accountBtn.setAttribute("aria-label", "Sign in");
+            authFormPanel.hidden = false;
+            accountUserPanel.hidden = true;
+        }
+    }
+    function showMessage(message, isError) {
+        authMessage.textContent = message || "";
+        authMessage.className = "auth-message" + (isError ? " is-error" : " is-success");
+    }
+    function showModal() {
+        updateAccountUI();
+        showMessage("", false);
+        accountBackdrop.hidden = false;
+        document.body.classList.add("account-open");
+    }
+    function hideModal() {
+        accountBackdrop.hidden = true;
+        document.body.classList.remove("account-open");
+    }
+    function setMode(nextMode) {
+        mode = nextMode;
+        document.getElementById("authHeading").textContent = mode === "signup" ? "Create your account" : "Welcome back";
+        document.getElementById("authSubheading").textContent = mode === "signup" ? "Save your conversations across devices." : "Sign in to continue your workspace.";
+        authSubmit.textContent = mode === "signup" ? "Create account" : "Sign in";
+        authModeToggle.textContent = mode === "signup" ? "Already have an account? Sign in" : "New to MiniGPT? Create account";
+        authPassword.autocomplete = mode === "signup" ? "new-password" : "current-password";
+        showMessage("", false);
+    }
+    function parseResponse(response) {
+        return response.text().then(function (raw) {
+            var data = {};
+            try { data = raw ? JSON.parse(raw) : {}; } catch (e) {}
+            if (!response.ok) {
+                throw new Error(data.msg || data.message || data.error_description || data.error || "Request failed (" + response.status + ").");
+            }
+            return data;
+        });
+    }
+    function authRequest(path, body, accessToken) {
+        var headers = { "Content-Type": "application/json", "apikey": SUPABASE_KEY };
+        if (accessToken) headers.Authorization = "Bearer " + accessToken;
+        return fetch(SUPABASE_URL + "/auth/v1/" + path, {
+            method: "POST",
+            headers: headers,
+            body: JSON.stringify(body || {})
+        }).then(parseResponse);
+    }
+    function saveAuthSession(data) {
+        if (!data || !data.access_token || !data.user) return false;
+        var value = {
+            access_token: data.access_token,
+            refresh_token: data.refresh_token,
+            expires_at: Math.floor(Date.now() / 1000) + (data.expires_in || 3600),
+            user: data.user
+        };
+        storeSession(value);
+        return true;
+    }
+    function refreshSession() {
+        if (!session || !session.refresh_token) return Promise.reject(new Error("Please sign in again."));
+        return authRequest("token?grant_type=refresh_token", { refresh_token: session.refresh_token })
+            .then(function (data) {
+                if (!saveAuthSession(data)) throw new Error("Your session expired. Please sign in again.");
+                return session;
+            })
+            .catch(function (error) {
+                storeSession(null);
+                throw error;
+            });
+    }
+    function ensureFreshSession() {
+        if (!session || !session.access_token) return Promise.reject(new Error("Please sign in to sync chats."));
+        if (session.expires_at && session.expires_at < Math.floor(Date.now() / 1000) + 60) {
+            return refreshSession();
+        }
+        return Promise.resolve(session);
+    }
+    function apiRequest(path, options) {
+        options = options || {};
+        return ensureFreshSession().then(function () {
+            var headers = {
+                "apikey": SUPABASE_KEY,
+                "Authorization": "Bearer " + session.access_token,
+                "Content-Type": "application/json"
+            };
+            if (options.prefer) headers.Prefer = options.prefer;
+            return fetch(SUPABASE_URL + "/rest/v1/" + path, {
+                method: options.method || "GET",
+                headers: headers,
+                body: options.body ? JSON.stringify(options.body) : undefined
+            }).then(parseResponse);
+        });
+    }
+    function saveLocalChatMeta(chatId, remoteId) {
+        var chats = loadHistory();
+        for (var i = 0; i < chats.length; i++) {
+            if (chats[i].id === chatId) {
+                chats[i].remoteId = remoteId;
+                break;
+            }
+        }
+        try { localStorage.setItem(STORAGE_KEY, JSON.stringify(chats)); } catch (e) {}
+    }
+    function syncChat(chat) {
+        if (!session || !currentUser || !chat || !chat.messages) return Promise.resolve();
+        var remoteId = chat.remoteId || remoteIds[chat.id];
+        var create = remoteId ? Promise.resolve(remoteId) : apiRequest("conversations?select=id", {
+            method: "POST",
+            prefer: "return=representation",
+            body: [{ user_id: currentUser.id, title: chat.title || "New chat" }]
+        }).then(function (rows) {
+            if (!rows || !rows[0] || !rows[0].id) throw new Error("Could not create cloud conversation.");
+            remoteIds[chat.id] = rows[0].id;
+            saveLocalChatMeta(chat.id, rows[0].id);
+            return rows[0].id;
+        });
+        return create.then(function (id) {
+            var synced = syncedCounts[chat.id] || 0;
+            var newMessages = chat.messages.slice(synced);
+            if (!newMessages.length) return null;
+            var rows = newMessages.map(function (message) {
+                return {
+                    conversation_id: id,
+                    user_id: currentUser.id,
+                    role: message.role,
+                    content: message.content
+                };
+            });
+            return apiRequest("messages", { method: "POST", body: rows, prefer: "return=minimal" })
+                .then(function () { syncedCounts[chat.id] = synced + newMessages.length; });
+        }).then(function () {
+            var id = remoteIds[chat.id] || remoteId;
+            if (id) {
+                return apiRequest("conversations?id=eq." + encodeURIComponent(id), {
+                    method: "PATCH",
+                    body: { title: chat.title || "New chat", updated_at: new Date().toISOString() },
+                    prefer: "return=minimal"
+                });
+            }
+        });
+    }
+    function queueSync(chat) {
+        if (!session || !chat) return;
+        var snapshot;
+        try { snapshot = JSON.parse(JSON.stringify(chat)); } catch (e) { return; }
+        syncQueue = syncQueue.then(function () { return syncChat(snapshot); })
+            .catch(function (error) {
+                console.warn("MiniGPT cloud sync:", error.message);
+                showMessage("Chat saved on this device. Cloud sync will retry when you are online.", true);
+            });
+    }
+    function loadCloudChats() {
+        if (!session || !currentUser) return Promise.resolve();
+        return apiRequest("conversations?select=id,title,updated_at,created_at&order=updated_at.desc&limit=40")
+            .then(function (cloudChats) {
+                var localChats = loadHistory();
+                var merged = localChats.slice();
+                var chain = Promise.resolve();
+                (cloudChats || []).forEach(function (cloud) {
+                    chain = chain.then(function () {
+                        return apiRequest("messages?select=role,content,created_at&conversation_id=eq." +
+                            encodeURIComponent(cloud.id) + "&order=created_at.asc&limit=200")
+                            .then(function (rows) {
+                                var existing = null;
+                                for (var i = 0; i < merged.length; i++) {
+                                    if (merged[i].remoteId === cloud.id) { existing = merged[i]; break; }
+                                }
+                                var id = existing ? existing.id : "cloud-" + cloud.id;
+                                var chat = {
+                                    id: id,
+                                    remoteId: cloud.id,
+                                    title: cloud.title || "Conversation",
+                                    messages: (rows || []).map(function (row) { return { role: row.role, content: row.content }; }),
+                                    updated: new Date(cloud.updated_at || cloud.created_at).getTime()
+                                };
+                                remoteIds[id] = cloud.id;
+                                syncedCounts[id] = chat.messages.length;
+                                var replaced = false;
+                                for (var j = 0; j < merged.length; j++) {
+                                    if (merged[j].id === id) { merged[j] = chat; replaced = true; break; }
+                                }
+                                if (!replaced) merged.push(chat);
+                            });
+                    });
+                });
+                return chain.then(function () {
+                    merged.sort(function (a, b) { return (b.updated || 0) - (a.updated || 0); });
+                    try { localStorage.setItem(STORAGE_KEY, JSON.stringify(merged.slice(0, 40))); } catch (e) {}
+                    renderHistory();
+                    var current = loadHistory().filter(function (chat) { return !chat.remoteId; });
+                    current.forEach(queueSync);
+                });
+            });
+    }
+
+    var previousSaveHistory = window.saveHistory;
+    window.saveHistory = function () {
+        if (previousSaveHistory) previousSaveHistory();
+        if (!session || !currentUser) return;
+        var chats = loadHistory();
+        for (var i = 0; i < chats.length; i++) {
+            if (chats[i].id === currentChatId) { queueSync(chats[i]); break; }
+        }
+    };
+
+    accountBtn.addEventListener("click", showModal);
+    accountClose.addEventListener("click", hideModal);
+    accountBackdrop.addEventListener("click", function (event) {
+        if (event.target === accountBackdrop) hideModal();
+    });
+    authModeToggle.addEventListener("click", function () {
+        setMode(mode === "signin" ? "signup" : "signin");
+    });
+    authForm.addEventListener("submit", function (event) {
+        event.preventDefault();
+        var email = authEmail.value.replace(/^\s+|\s+$/g, "").toLowerCase();
+        var password = authPassword.value;
+        if (!email || !password) { showMessage("Enter your email and password.", true); return; }
+        if (password.length < 6) { showMessage("Password must be at least 6 characters.", true); return; }
+        authSubmit.disabled = true;
+        authSubmit.textContent = mode === "signup" ? "Creating account…" : "Signing in…";
+        var request = mode === "signup"
+            ? authRequest("signup", { email: email, password: password })
+            : authRequest("token?grant_type=password", { email: email, password: password });
+        request.then(function (data) {
+            if (saveAuthSession(data)) {
+                showMessage("You're signed in. Loading your chats…", false);
+                return loadCloudChats().then(function () {
+                    hideModal();
+                    renderHistory();
+                });
+            }
+            if (mode === "signup") {
+                showMessage("Account created! Check your email to confirm it, then sign in.", false);
+                setMode("signin");
+            } else {
+                showMessage("Sign in did not return a session. Please try again.", true);
+            }
+        }).catch(function (error) {
+            showMessage(error.message || "Could not complete that request.", true);
+        }).then(function () {
+            authSubmit.disabled = false;
+            authSubmit.textContent = mode === "signup" ? "Create account" : "Sign in";
+        });
+    });
+    accountSignOut.addEventListener("click", function () {
+        var oldSession = session;
+        if (!oldSession) { storeSession(null); updateAccountUI(); return; }
+        authRequest("logout", {}, oldSession.access_token).catch(function () {}).then(function () {
+            storeSession(null);
+            hideModal();
+            showMessage("", false);
+            renderHistory();
+        });
+    });
+
+    updateAccountUI();
+    if (session && session.access_token) {
+        ensureFreshSession().then(loadCloudChats).catch(function (error) {
+            console.warn("MiniGPT session restore:", error.message);
+        });
+    }
+    window.MiniGPTAuth = { open: showModal, signOut: function () { accountSignOut.click(); } };
+})();
