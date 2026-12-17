@@ -132,11 +132,20 @@
             var data = {};
             try { data = raw ? JSON.parse(raw) : {}; } catch (e) {}
             if (!response.ok) {
-                var message = data.msg || data.message || data.error_description || data.error || "Request failed (" + response.status + ").";
-                if (/email rate limit exceeded|over_email_send_rate_limit/i.test(message + " " + (data.error_code || ""))) {
-                    message = "Supabase has reached its email sending limit. Wait before retrying; custom SMTP is needed for reliable signup emails.";
+                var rawMessage = data.msg || data.message || data.error_description || data.error || "Request failed (" + response.status + ").";
+                var combinedMessage = rawMessage + " " + (data.error_code || "");
+                var message = rawMessage;
+                if (/525|unauthorized ip address/i.test(combinedMessage)) {
+                    message = "Brevo blocked the SMTP connection because its sending IP is not authorized. In Brevo, open Settings → Security → Authorized IPs and review the blocked IP. Only authorize the server IP if Brevo identifies it as the trusted Supabase connection; your home IP is not the right one.";
+                } else if (/only request this after\s*30 seconds|after 30 seconds/i.test(rawMessage)) {
+                    message = "Please wait 30 seconds before requesting another confirmation email. This is a temporary resend cooldown, not the overall SMTP sending limit.";
+                } else if (/email rate limit exceeded|over_email_send_rate_limit/i.test(combinedMessage)) {
+                    message = "The email provider rate limit was reached. Wait before retrying. If this continues, check Supabase Auth SMTP settings and the provider's delivery logs.";
                 }
-                throw new Error(message);
+                var error = new Error(message);
+                error.code = data.error_code || "";
+                error.status = response.status;
+                throw error;
             }
             return data;
         });
