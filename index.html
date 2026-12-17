@@ -140,6 +140,16 @@
         <footer class="input-area">
             <div class="composer-shell">
                 <div class="composer-label"><span class="composer-live"></span> READY WHEN YOU ARE</div>
+                <div class="composer-tools">
+                    <label for="personalitySelect">PERSONA</label>
+                    <select id="personalitySelect" aria-label="Choose AI personality">
+                        <option value="normal">Normal</option>
+                        <option value="tutor">Tutor</option>
+                        <option value="coder">Coder</option>
+                        <option value="researcher">Researcher</option>
+                        <option value="creative">Creative writer</option>
+                    </select>
+                </div>
                 <div id="imagePreview" class="image-preview" hidden><img id="imagePreviewImg" alt="Selected image"><button type="button" id="removeImageBtn" aria-label="Remove image">×</button></div>
                 <div class="input-box">
                     <input id="imageInput" type="file" accept="image/*" hidden>
