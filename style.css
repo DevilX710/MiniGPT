@@ -234,3 +234,16 @@ body.account-open{overflow:hidden}
 }
 .auth-resend:hover{color:#E7BBC5;text-decoration:underline}
 .auth-resend:disabled{opacity:.5}
+
+
+.auth-forgot,.auth-resend{
+    display:block;
+    margin:8px auto 0;
+    padding:6px 8px;
+    border:0;
+    background:transparent;
+    color:#B98A94;
+    font-size:11px;
+}
+.auth-forgot:hover,.auth-resend:hover{color:#E7BBC5;text-decoration:underline}
+.auth-forgot:disabled,.auth-resend:disabled{opacity:.5}
