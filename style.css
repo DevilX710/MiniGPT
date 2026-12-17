@@ -220,3 +220,17 @@ body.account-open{overflow:hidden}
  .new-chat-btn{width:37px;height:37px}
  .account-modal{padding:28px 22px 20px;border-radius:20px}
 }
+
+
+/* Account recovery actions */
+.auth-resend{
+    display:block;
+    margin:8px auto 0;
+    padding:6px 8px;
+    border:0;
+    background:transparent;
+    color:#B98A94;
+    font-size:11px;
+}
+.auth-resend:hover{color:#E7BBC5;text-decoration:underline}
+.auth-resend:disabled{opacity:.5}
