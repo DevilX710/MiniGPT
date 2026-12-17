@@ -83,44 +83,67 @@ export async function onRequestPost(context) {
             const latestUser = messages.slice().reverse().find(function (message) { return message.role === "user"; });
             if (!latestUser) return Response.json({ error: "Please send a study question." }, { status: 400 });
 
-            const sageAnonKey = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdWIiLCJyZWYiOiJ0ZWx3eWticm5ucXNxYmJobWJ1bSIsInJvbGUiOiJhbm9uIiwiaWF0IjoxNzg2NjI2NDI0LCJleHAiOjIxMDIyMDI0MjR9._fEIbHzyHtIGboT0Q6zAL2vMGXquQWj9I92yfmymF6Y";
-            const visionResponse = await fetch("https://openrouter.ai/api/v1/chat/completions", {
-                method: "POST",
-                headers: {
-                    "Authorization": "Bearer " + apiKey,
-                    "Content-Type": "application/json",
-                    "HTTP-Referer": "https://minigpt.pages.dev",
-                    "X-Title": "MiniGPT SAGE Study"
-                },
-                body: JSON.stringify({
-                    model: "openrouter/free",
-                    messages: [
-                        {
-                            role: "system",
-                            content: "Carefully inspect this assignment image. Transcribe only clearly visible text, Bengali handwriting, English, numbers, units, table headings and question labels. Prioritize Bengali (বাংলা) and English. Bengali is not Malayalam. Never guess or invent words, measurements, dates, formulas or row associations. Mark unreadable portions [অস্পষ্ট/unclear]. Preserve original script and exact values. Briefly describe the image. Do not solve it."
-                        },
-                        latestUser
-                    ]
-                })
+            const getText = function (message) {
+                if (!message) return "";
+                if (typeof message.content === "string") return message.content;
+                if (Array.isArray(message.content)) {
+                    return message.content.filter(function (part) { return part && part.type === "text"; })
+                        .map(function (part) { return part.text || ""; }).join("\n");
+                }
+                return "";
+            };
+
+            // A follow-up may be text-only even though the conversation already contains an assignment photo.
+            const imageUser = messages.slice().reverse().find(function (message) {
+                return message.role === "user" && Array.isArray(message.content) &&
+                    message.content.some(function (part) { return part && part.type === "image_url"; });
             });
-            if (!visionResponse.ok) {
-                console.error("Study image reading failed:", visionResponse.status);
-                return Response.json({ error: "The image reader could not process this picture. Try a clearer photo." }, { status: 502 });
+
+            let extractedText = "";
+            if (imageUser) {
+                const sageAnonKey = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdWIiLCJyZWYiOiJ0ZWx3eWticm5ucXNxYmJobWJ1bSIsInJvbGUiOiJhbm9uIiwiaWF0IjoxNzg2NjI2NDI0LCJleHAiOjIxMDIyMDI0MjR9._fEIbHzyHtIGboT0Q6zAL2vMGXquQWj9I92yfmymF6Y";
+                const visionResponse = await fetch("https://openrouter.ai/api/v1/chat/completions", {
+                    method: "POST",
+                    headers: {
+                        "Authorization": "Bearer " + apiKey,
+                        "Content-Type": "application/json",
+                        "HTTP-Referer": "https://minigpt.pages.dev",
+                        "X-Title": "MiniGPT SAGE Study"
+                    },
+                    body: JSON.stringify({
+                        model: "openrouter/free",
+                        messages: [
+                            {
+                                role: "system",
+                                content: "Carefully inspect this assignment image. Transcribe only clearly visible text, Bengali handwriting, English, numbers, units, table headings and question labels. Prioritize Bengali (বাংলা) and English. Bengali is not Malayalam. Never guess or invent words, measurements, dates, formulas or row associations. Mark unreadable portions [অস্পষ্ট/unclear]. Preserve original script and exact values. Briefly describe the image. Do not solve it."
+                            },
+                            imageUser
+                        ]
+                    })
+                });
+                if (!visionResponse.ok) {
+                    console.error("Study image reading failed:", visionResponse.status);
+                    return Response.json({ error: "The image reader could not process this picture. Try a clearer photo." }, { status: 502 });
+                }
+                const visionData = await visionResponse.json();
+                const visionContent = visionData.choices && visionData.choices[0] && visionData.choices[0].message
+                    ? visionData.choices[0].message.content : "";
+                extractedText = typeof visionContent === "string" ? visionContent : "";
+                if (!extractedText.trim()) {
+                    return Response.json({ error: "The image reader could not read the picture. Try a clearer photo." }, { status: 502 });
+                }
             }
-            const visionData = await visionResponse.json();
-            const visionContent = visionData.choices && visionData.choices[0] && visionData.choices[0].message ? visionData.choices[0].message.content : "";
-            const extractedText = typeof visionContent === "string" ? visionContent : "";
-            if (!extractedText.trim()) return Response.json({ error: "The image reader could not read the picture. Try a clearer photo." }, { status: 502 });
 
-            const originalQuestion = typeof latestUser.content === "string"
-                ? latestUser.content
-                : Array.isArray(latestUser.content)
-                    ? latestUser.content.filter(function (part) { return part && part.type === "text"; }).map(function (part) { return part.text || ""; }).join("\n")
-                    : "";
-            const sageMessage = "STUDENT REQUEST:\n" + (originalQuestion || "Explain what this assignment contains and help me with it.") +
-                "\n\nIMAGE TRANSCRIPTION (some parts may be unclear):\n" + extractedText +
-                "\n\nUse only clearly readable values. If a required word or number is marked unclear, ask for a clearer crop instead of guessing. For SSC questions, use relevant textbook knowledge. Explain in simple Bangla if the student uses Bangla; otherwise use English. Show calculations step by step.";
+            const originalQuestion = getText(latestUser).slice(0, 3000) ||
+                (imageUser ? "Explain what this assignment contains and help me with it." : "Help me with this SSC study question.");
+            const sageMessage = extractedText
+                ? "STUDENT REQUEST:\n" + originalQuestion +
+                    "\n\nIMAGE TRANSCRIPTION (some parts may be unclear):\n" + extractedText.slice(0, 8500) +
+                    "\n\nUse only clearly readable values. If a required word or number is marked unclear, ask for a clearer crop instead of guessing. For SSC questions, use relevant textbook knowledge. Explain in simple Bangla if the student uses Bangla; otherwise use English. Show calculations step by step."
+                : "STUDENT REQUEST:\n" + originalQuestion +
+                    "\n\nAnswer as a Bangladesh SSC tutor. Use relevant textbook knowledge where possible. Explain in simple Bangla if the student uses Bangla; otherwise use English. Show calculations step by step.";
 
+            const sageAnonKey = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdWIiLCJyZWYiOiJ0ZWx3eWticm5ucXNxYmJobWJ1bSIsInJvbGUiOiJhbm9uIiwiaWF0IjoxNzg2NjI2NDI0LCJleHAiOjIxMDIyMDI0MjR9._fEIbHzyHtIGboT0Q6zAL2vMGXquQWj9I92yfmymF6Y";
             const sageResponse = await fetch("https://telwykbrnnqqsbbhmbum.supabase.co/functions/v1/sage-chat", {
                 method: "POST",
                 headers: {
@@ -128,7 +151,7 @@ export async function onRequestPost(context) {
                     "apikey": sageAnonKey,
                     "Authorization": "Bearer " + sageAnonKey
                 },
-                body: JSON.stringify({ message: sageMessage, mode: "ssc" })
+                body: JSON.stringify({ message: sageMessage.slice(0, 11900), mode: "ssc" })
             });
             const sageData = await sageResponse.json().catch(function () { return {}; });
             if (!sageResponse.ok || !sageData.answer) {
