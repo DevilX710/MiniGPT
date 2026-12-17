@@ -619,7 +619,7 @@ function importAudioFile(file) {
         return;
     }
     var extension = (file.name.split(".").pop() || "").toLowerCase();
-    var formats = { mp3:"mp3", wav:"wav", m4a:"m4a", mp4:"mp4", aac:"aac", ogg:"ogg", flac:"flac", webm:"webm" };
+    var formats = { mp3:"mp3", wav:"wav", m4a:"m4a", aac:"aac", ogg:"ogg", flac:"flac", webm:"webm" };
     var format = formats[extension];
     if (!format) {
         window.alert("This audio format is not supported. Try MP3, M4A, WAV, or AAC.");
