@@ -187,3 +187,36 @@ body.menu-open .sidebar-backdrop{opacity:1;visibility:visible}
 .input-box textarea::-webkit-scrollbar-thumb:hover{
     background:#B85B73;
 }
+
+
+/* MiniGPT account experience */
+.topbar-actions{display:flex;align-items:center;gap:9px}
+.account-btn{min-width:40px;height:40px;padding:0 13px;border:1px solid rgba(143,48,75,.38);border-radius:12px;background:rgba(143,48,75,.13);color:#E7BBC5;font-size:12px;font-weight:650;max-width:150px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.account-btn:hover{background:rgba(143,48,75,.23);border-color:rgba(181,106,120,.55)}
+.account-backdrop{position:fixed;z-index:30;top:0;right:0;bottom:0;left:0;padding:18px;display:flex;align-items:center;justify-content:center;background:rgba(0,0,0,.76);-webkit-backdrop-filter:blur(7px);backdrop-filter:blur(7px)}
+.account-backdrop[hidden],#authFormPanel[hidden],#accountUserPanel[hidden]{display:none!important}
+.account-modal{position:relative;width:100%;max-width:390px;padding:31px 27px 22px;border:1px solid rgba(181,106,120,.22);border-radius:23px;background:linear-gradient(150deg,#211519,#100D0F 72%);box-shadow:0 24px 90px rgba(0,0,0,.65),inset 0 1px rgba(255,255,255,.06);text-align:center}
+.account-close{position:absolute;top:13px;right:15px;width:32px;height:32px;border:1px solid rgba(255,255,255,.08);border-radius:10px;background:rgba(255,255,255,.035);color:#aaa;font-size:23px;line-height:1}
+.account-mark{width:43px;height:43px;margin:0 auto 15px;display:flex;align-items:center;justify-content:center;border:1px solid rgba(181,106,120,.42);border-radius:14px;background:linear-gradient(145deg,#8F304B,#451827);color:#fff;font-size:22px;font-weight:800;box-shadow:0 8px 25px rgba(143,48,75,.24)}
+.account-modal h2{margin:0;color:#f7f1f3;font-size:22px;letter-spacing:-.6px}
+.account-modal>div>p{margin:8px 0 22px;color:#9e9297;font-size:12px;line-height:1.55}
+.account-modal form{text-align:left}
+.account-modal label{display:block;margin:14px 0 7px;color:#c8b8be;font-size:11px;font-weight:650;letter-spacing:.3px}
+.account-modal input{width:100%;height:45px;padding:0 13px;border:1px solid rgba(255,255,255,.10);border-radius:11px;outline:0;background:#100D0F;color:#f7f1f3;font-size:14px}
+.account-modal input:focus{border-color:rgba(181,106,120,.65);box-shadow:0 0 0 3px rgba(143,48,75,.12)}
+.auth-submit{width:100%;height:45px;margin-top:19px;border:0;border-radius:11px;background:linear-gradient(135deg,#B85B73,#802941);color:#fff;font-size:13px;font-weight:700;box-shadow:0 7px 20px rgba(143,48,75,.2)}
+.auth-submit:disabled{opacity:.6}
+.auth-mode-toggle{margin:17px auto 0;padding:5px;border:0;background:transparent;color:#D99AA8;font-size:12px}
+.auth-message{min-height:18px;margin:13px 0 0;color:#D99AA8;font-size:11px;line-height:1.5}
+.auth-message.is-error{color:#F08A9A}
+.auth-message.is-success{color:#B8D8C2}
+.account-email{padding:12px;border:1px solid rgba(255,255,255,.08);border-radius:10px;background:rgba(255,255,255,.035);color:#f0dce2!important;overflow-wrap:anywhere}
+.account-sync-note{margin-top:13px!important;margin-bottom:2px!important}
+.account-security-note{margin-top:17px;padding-top:14px;border-top:1px solid rgba(255,255,255,.07);color:#777078;font-size:10px}
+body.account-open{overflow:hidden}
+@media(max-width:700px){
+ .topbar-actions{gap:7px}
+ .account-btn{height:37px;min-width:37px;padding:0 10px;font-size:11px}
+ .new-chat-btn{width:37px;height:37px}
+ .account-modal{padding:28px 22px 20px;border-radius:20px}
+}
