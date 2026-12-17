@@ -24,9 +24,12 @@
                 <span>mini<span class="brand-accent">gpt</span></span>
                 <span class="brand-status"></span>
             </div>
-            <button class="new-chat-btn" id="newChatBtn" aria-label="New chat">
-                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
-            </button>
+            <div class="topbar-actions">
+                <button class="account-btn" id="accountBtn" type="button" aria-label="Sign in">Sign in</button>
+                <button class="new-chat-btn" id="newChatBtn" aria-label="New chat">
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
+                </button>
+            </div>
         </header>
 
         <div class="sidebar-backdrop" id="sidebarBackdrop"></div>
@@ -44,6 +47,33 @@
             </div>
             <div class="sidebar-footer">MiniGPT <span>•</span> Personal AI workspace</div>
         </aside>
+
+        <div class="account-backdrop" id="accountBackdrop" hidden>
+            <section class="account-modal" role="dialog" aria-modal="true" aria-labelledby="authHeading">
+                <button class="account-close" id="accountClose" type="button" aria-label="Close">×</button>
+                <div class="account-mark">M</div>
+                <div id="authFormPanel">
+                    <h2 id="authHeading">Welcome back</h2>
+                    <p id="authSubheading">Sign in to continue your workspace.</p>
+                    <form id="authForm">
+                        <label for="authEmail">Email address</label>
+                        <input id="authEmail" type="email" autocomplete="email" placeholder="you@example.com" required>
+                        <label for="authPassword">Password</label>
+                        <input id="authPassword" type="password" autocomplete="current-password" placeholder="At least 6 characters" minlength="6" required>
+                        <button class="auth-submit" id="authSubmit" type="submit">Sign in</button>
+                    </form>
+                    <button class="auth-mode-toggle" id="authModeToggle" type="button">New to MiniGPT? Create account</button>
+                </div>
+                <div id="accountUserPanel" hidden>
+                    <h2>Your account</h2>
+                    <p class="account-email" id="accountEmail"></p>
+                    <p class="account-sync-note">Your conversations are synced privately to your account.</p>
+                    <button class="auth-submit" id="accountSignOut" type="button">Sign out</button>
+                </div>
+                <p class="auth-message" id="authMessage" aria-live="polite"></p>
+                <div class="account-security-note">Your chats are private to your account.</div>
+            </section>
+        </div>
 
         <main class="chat-area" id="chatArea">
             <div class="welcome" id="welcome">
