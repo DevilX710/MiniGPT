@@ -7,6 +7,21 @@
     var currentUser = session && session.user ? session.user : null;
     var mode = "signin";
 
+    function migrateLegacyHistory() {
+        try {
+            var legacy = localStorage.getItem("minigpt_chats");
+            var destination = currentUser ? "minigpt_chats_user_" + currentUser.id : "minigpt_chats_guest";
+            if (!legacy || localStorage.getItem(destination)) return;
+            var chats = JSON.parse(legacy);
+            if (!Array.isArray(chats)) return;
+            if (currentUser) {
+                chats.forEach(function (chat) { chat.legacyLocalOnly = true; });
+            }
+            localStorage.setItem(destination, JSON.stringify(chats));
+        } catch (e) {}
+    }
+    migrateLegacyHistory();
+
     function setStorageScope() {
         if (typeof STORAGE_KEY !== "undefined") {
             STORAGE_KEY = currentUser ? "minigpt_chats_user_" + currentUser.id : "minigpt_chats_guest";
@@ -289,7 +304,7 @@
                     merged.sort(function (a, b) { return (b.updated || 0) - (a.updated || 0); });
                     try { localStorage.setItem(STORAGE_KEY, JSON.stringify(merged.slice(0, 40))); } catch (e) {}
                     renderHistory();
-                    var current = loadHistory().filter(function (chat) { return !chat.remoteId; });
+                    var current = loadHistory().filter(function (chat) { return !chat.remoteId && !chat.legacyLocalOnly; });
                     current.forEach(queueSync);
                 });
             });
