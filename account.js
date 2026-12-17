@@ -2,6 +2,7 @@
 (function () {
     var SUPABASE_URL = "https://thohehmsxvyperpwfngm.supabase.co";
     var SUPABASE_KEY = "sb_publishable_FrMDQr-nMjskm8p61t79qQ_zbxE3Fl2";
+    var AUTH_REDIRECT_URL = "https://minigpt.pages.dev/";
     var SESSION_KEY = "minigpt_supabase_session";
     var session = readSession();
     var currentUser = session && session.user ? session.user : null;
@@ -356,7 +357,7 @@
         authSubmit.disabled = true;
         authSubmit.textContent = mode === "signup" ? "Creating account…" : (mode === "reset" ? "Updating password…" : "Signing in…");
         var request = mode === "signup"
-            ? authRequest("signup?redirect_to=" + encodeURIComponent(window.location.origin), { email: email, password: password })
+            ? authRequest("signup?redirect_to=" + encodeURIComponent(AUTH_REDIRECT_URL), { email: email, password: password })
             : (mode === "reset"
                 ? authRequest("user", { password: password }, session && session.access_token, "PUT")
                 : authRequest("token?grant_type=password", { email: email, password: password }));
