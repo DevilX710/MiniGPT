@@ -413,7 +413,7 @@
             }
             authForgotBtn.disabled = true;
             authForgotBtn.textContent = "Requesting…";
-            authRequest("recover?redirect_to=" + encodeURIComponent(window.location.origin), { email: email })
+            authRequest("recover?redirect_to=" + encodeURIComponent(AUTH_REDIRECT_URL), { email: email })
                 .then(function () {
                     showMessage("If an account exists for that email, a password reset link has been requested.", false);
                 })
@@ -464,8 +464,16 @@
 
     function handleAuthRedirect() {
         var hash = window.location.hash || "";
-        if (hash.indexOf("access_token=") === -1) return Promise.resolve(false);
+        var query = window.location.search || "";
         var params = new URLSearchParams(hash.charAt(0) === "#" ? hash.slice(1) : hash);
+        var queryParams = new URLSearchParams(query.charAt(0) === "?" ? query.slice(1) : query);
+        var redirectError = params.get("error_description") || queryParams.get("error_description") || params.get("error") || queryParams.get("error");
+        if (redirectError) {
+            showModal();
+            showMessage(decodeURIComponent(redirectError.replace(/\+/g, " ")), true);
+            return Promise.resolve(true);
+        }
+        if (hash.indexOf("access_token=") === -1) return Promise.resolve(false);
         var accessToken = params.get("access_token");
         var redirectType = params.get("type") || "";
         if (!accessToken) return Promise.resolve(false);
