@@ -10,6 +10,12 @@ var sidebarBackdrop = document.getElementById("sidebarBackdrop");
 var sidebarClose = document.getElementById("sidebarClose");
 var sidebarNewChat = document.getElementById("sidebarNewChat");
 var historyList = document.getElementById("historyList");
+var imageInput = document.getElementById("imageInput");
+var attachImageBtn = document.getElementById("attachImageBtn");
+var imagePreview = document.getElementById("imagePreview");
+var imagePreviewImg = document.getElementById("imagePreviewImg");
+var removeImageBtn = document.getElementById("removeImageBtn");
+var selectedImage = null;
 
 var conversation = [];
 var isLoading = false;
@@ -40,7 +46,7 @@ function saveHistory() {
     });
     var chatData = {
         id: currentChatId,
-        title: firstUserMessage ? firstUserMessage.content.slice(0, 42) : "New conversation",
+        title: firstUserMessage ? getMessageText(firstUserMessage.content).slice(0, 42) : "New conversation",
         messages: conversation,
         updated: Date.now()
     };
@@ -68,7 +74,7 @@ function renderHistory() {
     chats.forEach(function(chat) {
         var item = document.createElement("button");
         item.className = "history-item" + (chat.id === currentChatId ? " active" : "");
-        item.textContent = chat.title || (chat.messages && chat.messages[0] ? chat.messages[0].content.slice(0, 42) : "Conversation");
+        item.textContent = chat.title || (chat.messages && chat.messages[0] ? getMessageText(chat.messages[0].content).slice(0, 42) : "Conversation");
         item.setAttribute("type", "button");
         item.addEventListener("click", function() {
             loadChat(chat.id);
@@ -93,6 +99,12 @@ function scrollToBottom() {
     window.scrollTo(0, document.body.scrollHeight);
 }
 
+function getMessageText(content) {
+    if (typeof content === "string") return content;
+    if (!Array.isArray(content)) return "";
+    return content.filter(function(part) { return part && part.type === "text"; }).map(function(part) { return part.text || ""; }).join("\n");
+}
+
 function createMessage(role, content) {
     var message = document.createElement("div");
     message.className = "message " + role;
@@ -101,7 +113,23 @@ function createMessage(role, content) {
     label.textContent = role === "user" ? "You" : "✦ MiniGPT";
     var bubble = document.createElement("div");
     bubble.className = "message-content";
-    bubble.textContent = content;
+    var messageText = getMessageText(content);
+    if (Array.isArray(content)) {
+        content.forEach(function(part) {
+            if (part && part.type === "image_url" && part.image_url && part.image_url.url) {
+                var image = document.createElement("img");
+                image.className = "message-image";
+                image.src = part.image_url.url;
+                image.alt = "Attached image";
+                bubble.appendChild(image);
+            }
+        });
+    }
+    if (messageText) {
+        var textNode = document.createElement("div");
+        textNode.textContent = messageText;
+        bubble.appendChild(textNode);
+    }
     message.appendChild(label);
     message.appendChild(bubble);
 
@@ -110,7 +138,7 @@ function createMessage(role, content) {
         actions.className = "message-actions";
         var copyBtn = document.createElement("button");
         copyBtn.textContent = "Copy";
-        copyBtn.addEventListener("click", function() { copyText(content, copyBtn); });
+        copyBtn.addEventListener("click", function() { copyText(messageText, copyBtn); });
         actions.appendChild(copyBtn);
         message.appendChild(actions);
     }
@@ -160,10 +188,13 @@ function setLoading(state) {
 
 async function sendMessage(text) {
     text = text.trim();
-    if (!text || isLoading) return;
+    if ((!text && !selectedImage) || isLoading) return;
+    if (!text && selectedImage) text = "What is in this image?";
+    var userContent = selectedImage ? [{ type: "text", text: text }, { type: "image_url", image_url: { url: selectedImage } }] : text;
     welcome.style.display = "none";
-    createMessage("user", text);
-    conversation.push({ role: "user", content: text });
+    createMessage("user", userContent);
+    conversation.push({ role: "user", content: userContent });
+    clearSelectedImage();
     messageInput.value = "";
     messageInput.style.height = "25px";
     saveHistory();
@@ -203,6 +234,7 @@ function startNewChat() {
     welcome.style.display = "block";
     messageInput.value = "";
     messageInput.style.height = "25px";
+    clearSelectedImage();
     closeMenu();
     renderHistory();
     chatArea.scrollTop = 0;
@@ -230,6 +262,53 @@ function loadChat(chatId) {
 }
 
 sendBtn.addEventListener("click", function() { sendMessage(messageInput.value); });
+
+function clearSelectedImage() {
+    selectedImage = null;
+    imageInput.value = "";
+    imagePreviewImg.removeAttribute("src");
+    imagePreview.hidden = true;
+    attachImageBtn.disabled = false;
+}
+
+attachImageBtn.addEventListener("click", function() { imageInput.click(); });
+removeImageBtn.addEventListener("click", clearSelectedImage);
+imageInput.addEventListener("change", function() {
+    var file = imageInput.files && imageInput.files[0];
+    if (!file) return;
+    if (!file.type || file.type.indexOf("image/") !== 0) {
+        alert("Please choose an image file.");
+        imageInput.value = "";
+        return;
+    }
+    if (file.size > 10 * 1024 * 1024) {
+        alert("Please choose an image smaller than 10 MB.");
+        imageInput.value = "";
+        return;
+    }
+    var reader = new FileReader();
+    reader.onload = function() {
+        var source = new Image();
+        source.onload = function() {
+            var maxSide = 1280;
+            var scale = Math.min(1, maxSide / Math.max(source.width, source.height));
+            var canvas = document.createElement("canvas");
+            canvas.width = Math.max(1, Math.round(source.width * scale));
+            canvas.height = Math.max(1, Math.round(source.height * scale));
+            var context = canvas.getContext("2d");
+            context.fillStyle = "#ffffff";
+            context.fillRect(0, 0, canvas.width, canvas.height);
+            context.drawImage(source, 0, 0, canvas.width, canvas.height);
+            selectedImage = canvas.toDataURL("image/jpeg", 0.78);
+            imagePreviewImg.src = selectedImage;
+            imagePreview.hidden = false;
+        };
+        source.onerror = function() { alert("This image could not be opened. Try another photo."); };
+        source.src = reader.result;
+    };
+    reader.onerror = function() { alert("Could not read this image. Please try again."); };
+    reader.readAsDataURL(file);
+});
 messageInput.addEventListener("keydown", function(event) {
     if (event.key === "Enter" && !event.shiftKey) {
         event.preventDefault();
