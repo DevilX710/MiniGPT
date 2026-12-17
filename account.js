@@ -6,6 +6,13 @@
     var session = readSession();
     var currentUser = session && session.user ? session.user : null;
     var mode = "signin";
+
+    function setStorageScope() {
+        if (typeof STORAGE_KEY !== "undefined") {
+            STORAGE_KEY = currentUser ? "minigpt_chats_user_" + currentUser.id : "minigpt_chats_guest";
+        }
+    }
+    setStorageScope();
     var syncQueue = Promise.resolve();
     var remoteIds = {};
     var syncedCounts = {};
@@ -18,6 +25,7 @@
     var authPassword = document.getElementById("authPassword");
     var authSubmit = document.getElementById("authSubmit");
     var authModeToggle = document.getElementById("authModeToggle");
+    var authResendBtn = document.getElementById("authResendBtn");
     var authMessage = document.getElementById("authMessage");
     var authFormPanel = document.getElementById("authFormPanel");
     var accountUserPanel = document.getElementById("accountUserPanel");
@@ -31,6 +39,7 @@
     function storeSession(value) {
         session = value;
         currentUser = value && value.user ? value.user : null;
+        setStorageScope();
         try {
             if (value) localStorage.setItem(SESSION_KEY, JSON.stringify(value));
             else localStorage.removeItem(SESSION_KEY);
@@ -73,6 +82,7 @@
         authSubmit.textContent = mode === "signup" ? "Create account" : "Sign in";
         authModeToggle.textContent = mode === "signup" ? "Already have an account? Sign in" : "New to MiniGPT? Create account";
         authPassword.autocomplete = mode === "signup" ? "new-password" : "current-password";
+        if (authResendBtn) authResendBtn.hidden = mode !== "signin";
         showMessage("", false);
     }
     function parseResponse(response) {
@@ -80,7 +90,11 @@
             var data = {};
             try { data = raw ? JSON.parse(raw) : {}; } catch (e) {}
             if (!response.ok) {
-                throw new Error(data.msg || data.message || data.error_description || data.error || "Request failed (" + response.status + ").");
+                var message = data.msg || data.message || data.error_description || data.error || "Request failed (" + response.status + ").";
+                if (/email rate limit exceeded|over_email_send_rate_limit/i.test(message + " " + (data.error_code || ""))) {
+                    message = "Supabase has reached its email sending limit. Wait before retrying; custom SMTP is needed for reliable signup emails.";
+                }
+                throw new Error(message);
             }
             return data;
         });
@@ -297,12 +311,42 @@
                 showMessage("Sign in did not return a session. Please try again.", true);
             }
         }).catch(function (error) {
-            showMessage(error.message || "Could not complete that request.", true);
+            var message = error.message || "Could not complete that request.";
+            if (/invalid login credentials/i.test(message)) {
+                message = "Email or password is incorrect. If you just created this account, confirm your email first.";
+            } else if (/email not confirmed/i.test(message)) {
+                message = "Please confirm your email address before signing in. You can request another confirmation email below.";
+            }
+            showMessage(message, true);
         }).then(function () {
             authSubmit.disabled = false;
             authSubmit.textContent = mode === "signup" ? "Create account" : "Sign in";
         });
     });
+    if (authResendBtn) {
+        authResendBtn.addEventListener("click", function () {
+            var email = authEmail.value.replace(/^\\s+|\\s+$/g, "").toLowerCase();
+            if (!email) {
+                showMessage("Enter your email address first.", true);
+                authEmail.focus();
+                return;
+            }
+            authResendBtn.disabled = true;
+            authResendBtn.textContent = "Sending…";
+            authRequest("resend", { type: "signup", email: email })
+                .then(function () {
+                    showMessage("If this account is awaiting confirmation, a new email has been requested.", false);
+                })
+                .catch(function (error) {
+                    showMessage(error.message || "Could not request a confirmation email.", true);
+                })
+                .then(function () {
+                    authResendBtn.disabled = false;
+                    authResendBtn.textContent = "Resend confirmation email";
+                });
+        });
+    }
+
     accountSignOut.addEventListener("click", function () {
         var oldSession = session;
         if (!oldSession) { storeSession(null); updateAccountUI(); return; }
@@ -314,11 +358,47 @@
         });
     });
 
-    updateAccountUI();
-    if (session && session.access_token) {
-        ensureFreshSession().then(loadCloudChats).catch(function (error) {
-            console.warn("MiniGPT session restore:", error.message);
+    function handleAuthRedirect() {
+        var hash = window.location.hash || "";
+        if (hash.indexOf("access_token=") === -1) return Promise.resolve(false);
+        var params = new URLSearchParams(hash.charAt(0) === "#" ? hash.slice(1) : hash);
+        var accessToken = params.get("access_token");
+        if (!accessToken) return Promise.resolve(false);
+
+        return fetch(SUPABASE_URL + "/auth/v1/user", {
+            method: "GET",
+            headers: {
+                "apikey": SUPABASE_KEY,
+                "Authorization": "Bearer " + accessToken
+            }
+        }).then(parseResponse).then(function (user) {
+            saveAuthSession({
+                access_token: accessToken,
+                refresh_token: params.get("refresh_token"),
+                expires_in: parseInt(params.get("expires_in") || "3600", 10),
+                user: user
+            });
+            if (window.history && window.history.replaceState) {
+                window.history.replaceState(null, document.title, window.location.pathname + window.location.search);
+            }
+            return loadCloudChats();
+        }).then(function () {
+            showMessage("Email confirmed. You're signed in.", false);
+            hideModal();
+            return true;
         });
     }
+
+    updateAccountUI();
+    handleAuthRedirect().then(function (handled) {
+        if (!handled && session && session.access_token) {
+            return ensureFreshSession().then(loadCloudChats).catch(function (error) {
+                console.warn("MiniGPT session restore:", error.message);
+            });
+        }
+    }).catch(function (error) {
+        showModal();
+        showMessage("Email confirmation could not finish: " + (error.message || "Please try signing in."), true);
+    });
     window.MiniGPTAuth = { open: showModal, signOut: function () { accountSignOut.click(); } };
 })();
