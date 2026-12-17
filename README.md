@@ -30,6 +30,7 @@ The browser calls /api/chat. The OpenRouter secret stays in the Cloudflare Pages
 - Connect the main branch of this repository.
 - Serve the repository root as the static output.
 - Keep the Pages Functions directory enabled (functions/).
+- The root _headers file applies baseline browser security headers and a Content Security Policy.
 - Add OPENROUTER_API_KEY as an encrypted environment variable for Production and Preview as appropriate.
 - Redeploy after changing environment variables.
 
