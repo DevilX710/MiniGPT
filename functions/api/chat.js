@@ -78,6 +78,66 @@ export async function onRequestPost(context) {
             return Response.json({ error: "AI service is not configured. Please contact the site administrator." }, { status: 500 });
         }
 
+
+        if (body.studyMode === true) {
+            const latestUser = messages.slice().reverse().find(function (message) { return message.role === "user"; });
+            if (!latestUser) return Response.json({ error: "Please send a study question." }, { status: 400 });
+
+            const sageAnonKey = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdWIiLCJyZWYiOiJ0ZWx3eWticm5ucXNxYmJobWJ1bSIsInJvbGUiOiJhbm9uIiwiaWF0IjoxNzg2NjI2NDI0LCJleHAiOjIxMDIyMDI0MjR9._fEIbHzyHtIGboT0Q6zAL2vMGXquQWj9I92yfmymF6Y";
+            const visionResponse = await fetch("https://openrouter.ai/api/v1/chat/completions", {
+                method: "POST",
+                headers: {
+                    "Authorization": "Bearer " + apiKey,
+                    "Content-Type": "application/json",
+                    "HTTP-Referer": "https://minigpt.pages.dev",
+                    "X-Title": "MiniGPT SAGE Study"
+                },
+                body: JSON.stringify({
+                    model: "openrouter/free",
+                    messages: [
+                        {
+                            role: "system",
+                            content: "Carefully inspect this assignment image. Transcribe only clearly visible text, Bengali handwriting, English, numbers, units, table headings and question labels. Prioritize Bengali (বাংলা) and English. Bengali is not Malayalam. Never guess or invent words, measurements, dates, formulas or row associations. Mark unreadable portions [অস্পষ্ট/unclear]. Preserve original script and exact values. Briefly describe the image. Do not solve it."
+                        },
+                        latestUser
+                    ]
+                })
+            });
+            if (!visionResponse.ok) {
+                console.error("Study image reading failed:", visionResponse.status);
+                return Response.json({ error: "The image reader could not process this picture. Try a clearer photo." }, { status: 502 });
+            }
+            const visionData = await visionResponse.json();
+            const visionContent = visionData.choices && visionData.choices[0] && visionData.choices[0].message ? visionData.choices[0].message.content : "";
+            const extractedText = typeof visionContent === "string" ? visionContent : "";
+            if (!extractedText.trim()) return Response.json({ error: "The image reader could not read the picture. Try a clearer photo." }, { status: 502 });
+
+            const originalQuestion = typeof latestUser.content === "string"
+                ? latestUser.content
+                : Array.isArray(latestUser.content)
+                    ? latestUser.content.filter(function (part) { return part && part.type === "text"; }).map(function (part) { return part.text || ""; }).join("\n")
+                    : "";
+            const sageMessage = "STUDENT REQUEST:\n" + (originalQuestion || "Explain what this assignment contains and help me with it.") +
+                "\n\nIMAGE TRANSCRIPTION (some parts may be unclear):\n" + extractedText +
+                "\n\nUse only clearly readable values. If a required word or number is marked unclear, ask for a clearer crop instead of guessing. For SSC questions, use relevant textbook knowledge. Explain in simple Bangla if the student uses Bangla; otherwise use English. Show calculations step by step.";
+
+            const sageResponse = await fetch("https://telwykbrnnqqsbbhmbum.supabase.co/functions/v1/sage-chat", {
+                method: "POST",
+                headers: {
+                    "Content-Type": "application/json",
+                    "apikey": sageAnonKey,
+                    "Authorization": "Bearer " + sageAnonKey
+                },
+                body: JSON.stringify({ message: sageMessage, mode: "ssc" })
+            });
+            const sageData = await sageResponse.json().catch(function () { return {}; });
+            if (!sageResponse.ok || !sageData.answer) {
+                console.error("SAGE request failed:", sageResponse.status, sageData.error || "");
+                return Response.json({ error: "SAGE could not answer right now. Please try again shortly." }, { status: 502 });
+            }
+            return Response.json({ reply: sageData.answer, sources: sageData.sources || [], studyMode: true, textbook_used: !!sageData.textbook_used });
+        }
+
         const response = await fetch("https://openrouter.ai/api/v1/chat/completions", {
             method: "POST",
             headers: {
