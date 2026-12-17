@@ -362,7 +362,7 @@
             showMessage(message, true);
         }).then(function () {
             authSubmit.disabled = false;
-            authSubmit.textContent = mode === "signup" ? "Create account" : "Sign in";
+            authSubmit.textContent = mode === "signup" ? "Create account" : (mode === "reset" ? "Update password" : "Sign in");
         });
     });
     if (authForgotBtn) {
@@ -415,13 +415,13 @@
 
     accountSignOut.addEventListener("click", function () {
         var oldSession = session;
-        if (!oldSession) { storeSession(null); updateAccountUI(); return; }
-        authRequest("logout", {}, oldSession.access_token).catch(function () {}).then(function () {
-            storeSession(null);
-            hideModal();
-            showMessage("", false);
-            renderHistory();
-        });
+        storeSession(null);
+        hideModal();
+        showMessage("", false);
+        renderHistory();
+        if (oldSession && oldSession.access_token) {
+            authRequest("logout", {}, oldSession.access_token).catch(function () {});
+        }
     });
 
     function handleAuthRedirect() {
