@@ -1,37 +1,73 @@
 export async function onRequestPost(context) {
     try {
-        const body = await context.request.json();
+        const rawBody = await context.request.text();
+        if (!rawBody || rawBody.length > 10000000) {
+            return Response.json({ error: "Request is too large. Please shorten the conversation or use a smaller image." }, { status: 413 });
+        }
 
-        if (!Array.isArray(body.messages)) {
+        let body;
+        try {
+            body = JSON.parse(rawBody);
+        } catch (error) {
+            return Response.json({ error: "Invalid request body." }, { status: 400 });
+        }
+
+        if (!body || !Array.isArray(body.messages)) {
             return Response.json({ error: "Invalid message format." }, { status: 400 });
         }
 
-        const messages = body.messages
-            .filter(function (message) {
-                return message && ["user", "assistant"].includes(message.role) &&
-                    (typeof message.content === "string" || Array.isArray(message.content));
-            })
-            .slice(-20)
-            .map(function (message) {
-                if (typeof message.content === "string") {
-                    return { role: message.role, content: message.content.slice(0, 4000) };
+        let totalImageChars = 0;
+        const messages = [];
+        const sourceMessages = body.messages.slice(-20);
+
+        for (const message of sourceMessages) {
+            if (!message || !["user", "assistant"].includes(message.role)) {
+                return Response.json({ error: "Invalid message role." }, { status: 400 });
+            }
+
+            if (typeof message.content === "string") {
+                const text = message.content.slice(0, 4000);
+                if (!text.trim()) continue;
+                messages.push({ role: message.role, content: text });
+                continue;
+            }
+
+            if (!Array.isArray(message.content) || message.content.length < 1 || message.content.length > 3) {
+                return Response.json({ error: "Invalid multimodal message." }, { status: 400 });
+            }
+
+            const parts = [];
+            let imageCount = 0;
+
+            for (const part of message.content) {
+                if (!part || typeof part !== "object") {
+                    return Response.json({ error: "Invalid message content." }, { status: 400 });
                 }
 
-                const parts = message.content.slice(0, 3).filter(function (part) {
-                    if (!part || typeof part !== "object") return false;
-                    if (part.type === "text") return typeof part.text === "string";
-                    if (part.type === "image_url" && part.image_url && typeof part.image_url.url === "string") {
-                        return /^data:image\/(jpeg|png|webp);base64,/i.test(part.image_url.url) &&
-                            part.image_url.url.length <= 2500000;
-                    }
-                    return false;
-                }).map(function (part) {
-                    if (part.type === "text") return { type: "text", text: part.text.slice(0, 4000) };
-                    return { type: "image_url", image_url: { url: part.image_url.url } };
-                });
+                if (part.type === "text" && typeof part.text === "string") {
+                    if (part.text.trim()) parts.push({ type: "text", text: part.text.slice(0, 4000) });
+                    continue;
+                }
 
-                return { role: message.role, content: parts };
-            });
+                if (part.type === "image_url" && part.image_url && typeof part.image_url.url === "string") {
+                    const imageUrl = part.image_url.url;
+                    if (!/^data:image\/(jpeg|png|webp);base64,/i.test(imageUrl) || imageUrl.length > 2500000) {
+                        return Response.json({ error: "Image format is not supported or the image is too large." }, { status: 400 });
+                    }
+                    imageCount += 1;
+                    totalImageChars += imageUrl.length;
+                    if (imageCount > 1 || totalImageChars > 8000000) {
+                        return Response.json({ error: "Too many or too-large images in this conversation. Start a new chat or remove older image messages." }, { status: 413 });
+                    }
+                    parts.push({ type: "image_url", image_url: { url: imageUrl } });
+                    continue;
+                }
+
+                return Response.json({ error: "Unsupported message content." }, { status: 400 });
+            }
+
+            if (parts.length) messages.push({ role: message.role, content: parts });
+        }
 
         if (messages.length === 0) {
             return Response.json({ error: "Please send a message." }, { status: 400 });
@@ -39,7 +75,7 @@ export async function onRequestPost(context) {
 
         const apiKey = context.env.OPENROUTER_API_KEY;
         if (!apiKey) {
-            return Response.json({ error: "API key is not configured on the server." }, { status: 500 });
+            return Response.json({ error: "AI service is not configured. Please contact the site administrator." }, { status: 500 });
         }
 
         const response = await fetch("https://openrouter.ai/api/v1/chat/completions", {
@@ -62,17 +98,41 @@ export async function onRequestPost(context) {
             })
         });
 
-        const data = await response.json();
-        if (!response.ok) {
-            return Response.json({ error: data.error?.message || "OpenRouter request failed." }, { status: response.status });
+        let data = {};
+        try {
+            data = await response.json();
+        } catch (error) {
+            data = {};
         }
 
-        const reply = data.choices?.[0]?.message?.content;
-        if (!reply || typeof reply !== "string") {
-            return Response.json({ error: "The AI returned an empty response." }, { status: 502 });
+        if (!response.ok) {
+            console.error("OpenRouter request failed:", response.status);
+            if (response.status === 429) {
+                return Response.json({ error: "The free AI service is busy or rate-limited. Please wait a little and try again." }, { status: 503 });
+            }
+            if (response.status === 401 || response.status === 403) {
+                return Response.json({ error: "The AI service key is invalid or does not have access. Please contact the site administrator." }, { status: 502 });
+            }
+            return Response.json({ error: "The AI service could not complete this request. Please try again shortly." }, { status: 502 });
         }
-        return Response.json({ reply });
+
+        const rawReply = data.choices && data.choices[0] && data.choices[0].message
+            ? data.choices[0].message.content
+            : null;
+        const reply = typeof rawReply === "string"
+            ? rawReply
+            : (Array.isArray(rawReply)
+                ? rawReply.filter(function (part) { return part && part.type === "text"; })
+                    .map(function (part) { return part.text || ""; }).join("\n")
+                : "");
+
+        if (!reply.trim()) {
+            return Response.json({ error: "The AI returned an empty response. Please try again." }, { status: 502 });
+        }
+
+        return Response.json({ reply: reply });
     } catch (error) {
-        return Response.json({ error: "Server error. Please try again." }, { status: 500 });
+        console.error("MiniGPT chat function error:", error && error.message ? error.message : "Unknown error");
+        return Response.json({ error: "A server error occurred. Please try again." }, { status: 500 });
     }
 }
