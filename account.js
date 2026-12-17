@@ -296,7 +296,10 @@
         event.preventDefault();
         var email = authEmail.value.replace(/^\s+|\s+$/g, "").toLowerCase();
         var password = authPassword.value;
-        if (!email || !password) { showMessage("Enter your email and password.", true); return; }
+        if ((mode !== "reset" && !email) || !password) {
+            showMessage(mode === "reset" ? "Enter your new password." : "Enter your email and password.", true);
+            return;
+        }
         if (password.length < 6) { showMessage("Password must be at least 6 characters.", true); return; }
         authSubmit.disabled = true;
         authSubmit.textContent = mode === "signup" ? "Creating account…" : "Signing in…";
