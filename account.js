@@ -248,7 +248,14 @@
         if (!session || !currentUser) return;
         var chats = loadHistory();
         for (var i = 0; i < chats.length; i++) {
-            if (chats[i].id === currentChatId) { queueSync(chats[i]); break; }
+            if (chats[i].id === currentChatId) {
+                if (remoteIds[currentChatId]) {
+                    chats[i].remoteId = remoteIds[currentChatId];
+                    try { localStorage.setItem(STORAGE_KEY, JSON.stringify(chats)); } catch (e) {}
+                }
+                queueSync(chats[i]);
+                break;
+            }
         }
     };
 
