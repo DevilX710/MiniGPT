@@ -556,7 +556,7 @@ if (memoryBackdrop) memoryBackdrop.addEventListener("click", function(event) {
 });
 if (memoryForm) memoryForm.addEventListener("submit", function(event) {
     event.preventDefault();
-    var value = memoryInput.value.replace(/^\\s+|\\s+$/g, "").slice(0, 240);
+    var value = memoryInput.value.replace(/^\s+|\s+$/g, "").slice(0, 240);
     if (!value) return;
     var memories = loadMemories();
     if (memories.some(function(item) { return item.toLowerCase() === value.toLowerCase(); })) {
