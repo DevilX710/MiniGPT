@@ -18,6 +18,8 @@ var memoryClose = document.getElementById("memoryClose");
 var memoryForm = document.getElementById("memoryForm");
 var memoryInput = document.getElementById("memoryInput");
 var memoryList = document.getElementById("memoryList");
+var voiceBtn = document.getElementById("voiceBtn");
+var audioInput = document.getElementById("audioInput");
 var imageInput = document.getElementById("imageInput");
 var attachImageBtn = document.getElementById("attachImageBtn");
 var imagePreview = document.getElementById("imagePreview");
@@ -284,6 +286,32 @@ function renderAssistantMarkdown(value) {
     }
     flushParagraph(); closeList(); return html.join('');
 }
+var activeSpeechButton = null;
+function speakText(value, button) {
+    if (!window.speechSynthesis || !window.SpeechSynthesisUtterance) {
+        window.alert("Speech playback is not available in this browser.");
+        return;
+    }
+    if (window.speechSynthesis.speaking && activeSpeechButton === button) {
+        window.speechSynthesis.cancel();
+        button.textContent = "Read aloud";
+        activeSpeechButton = null;
+        return;
+    }
+    window.speechSynthesis.cancel();
+    if (activeSpeechButton) activeSpeechButton.textContent = "Read aloud";
+    var utterance = new SpeechSynthesisUtterance(value);
+    utterance.lang = /[\\u0980-\\u09FF]/.test(value) ? "bn-BD" : "en-US";
+    utterance.rate = 1;
+    activeSpeechButton = button;
+    button.textContent = "Stop";
+    utterance.onend = function() {
+        button.textContent = "Read aloud";
+        if (activeSpeechButton === button) activeSpeechButton = null;
+    };
+    utterance.onerror = utterance.onend;
+    window.speechSynthesis.speak(utterance);
+}
 function createMessage(role, content) {
     var message = document.createElement("div");
     message.className = "message " + role;
@@ -320,6 +348,12 @@ function createMessage(role, content) {
         copyBtn.textContent = "Copy";
         copyBtn.addEventListener("click", function() { copyText(messageText, copyBtn); });
         actions.appendChild(copyBtn);
+        if (window.speechSynthesis && window.SpeechSynthesisUtterance) {
+            var speakBtn = document.createElement("button");
+            speakBtn.textContent = "Read aloud";
+            speakBtn.addEventListener("click", function() { speakText(messageText, speakBtn); });
+            actions.appendChild(speakBtn);
+        }
         message.appendChild(actions);
     }
     messagesContainer.appendChild(message);
@@ -553,6 +587,91 @@ if (memoryOpenBtn) memoryOpenBtn.addEventListener("click", openMemoryManager);
 if (memoryClose) memoryClose.addEventListener("click", closeMemoryManager);
 if (memoryBackdrop) memoryBackdrop.addEventListener("click", function(event) {
     if (event.target === memoryBackdrop) closeMemoryManager();
+});
+function addVoiceTranscript(transcript) {
+    if (!transcript) return;
+    var current = messageInput.value.replace(/^\\s+|\\s+$/g, "");
+    messageInput.value = current ? current + " " + transcript : transcript;
+    messageInput.style.height = "25px";
+    messageInput.style.height = Math.min(messageInput.scrollHeight, 110) + "px";
+    messageInput.focus();
+}
+function importAudioFile(file) {
+    if (!file) return;
+    if (!file.type || file.type.indexOf("audio/") !== 0) {
+        window.alert("Please choose an audio file.");
+        audioInput.value = "";
+        return;
+    }
+    if (file.size > 12 * 1024 * 1024) {
+        window.alert("Please choose an audio file smaller than 12 MB.");
+        audioInput.value = "";
+        return;
+    }
+    var extension = (file.name.split(".").pop() || "").toLowerCase();
+    var formats = { mp3:"mp3", wav:"wav", m4a:"m4a", mp4:"mp4", aac:"aac", ogg:"ogg", flac:"flac", webm:"webm" };
+    var format = formats[extension];
+    if (!format) {
+        window.alert("This audio format is not supported. Try MP3, M4A, WAV, or AAC.");
+        audioInput.value = "";
+        return;
+    }
+    voiceBtn.disabled = true;
+    voiceBtn.textContent = "…";
+    var reader = new FileReader();
+    reader.onload = function() {
+        var dataUrl = String(reader.result || "");
+        var base64 = dataUrl.indexOf(",") >= 0 ? dataUrl.split(",")[1] : "";
+        fetch("/api/transcribe", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ audio: base64, format: format })
+        }).then(function(response) {
+            return response.json().then(function(data) {
+                if (!response.ok) throw new Error(data.error || "Audio transcription failed.");
+                return data;
+            });
+        }).then(function(data) {
+            if (!data.text) throw new Error("No speech was detected in that recording.");
+            addVoiceTranscript(data.text);
+        }).catch(function(error) {
+            window.alert(error.message || "Could not transcribe this audio.");
+        }).then(function() {
+            voiceBtn.disabled = false;
+            voiceBtn.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="2.5" width="6" height="12" rx="3"/><path d="M5.5 11.5a6.5 6.5 0 0 0 13 0M12 18v3.5M8.5 21.5h7"/></svg>';
+            audioInput.value = "";
+        });
+    };
+    reader.onerror = function() {
+        voiceBtn.disabled = false;
+        window.alert("Could not read this audio file.");
+    };
+    reader.readAsDataURL(file);
+}
+if (voiceBtn) voiceBtn.addEventListener("click", function() {
+    var SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+    if (SpeechRecognition) {
+        var recognition = new SpeechRecognition();
+        recognition.lang = "bn-BD";
+        recognition.interimResults = false;
+        recognition.maxAlternatives = 1;
+        voiceBtn.disabled = true;
+        voiceBtn.textContent = "…";
+        recognition.onresult = function(event) {
+            if (event.results && event.results[0] && event.results[0][0]) addVoiceTranscript(event.results[0][0].transcript);
+        };
+        recognition.onerror = function() { window.alert("Live voice input failed. You can import a recording instead."); };
+        recognition.onend = function() {
+            voiceBtn.disabled = false;
+            voiceBtn.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="2.5" width="6" height="12" rx="3"/><path d="M5.5 11.5a6.5 6.5 0 0 0 13 0M12 18v3.5M8.5 21.5h7"/></svg>';
+        };
+        recognition.start();
+    } else if (audioInput) {
+        audioInput.click();
+    }
+});
+if (audioInput) audioInput.addEventListener("change", function() {
+    importAudioFile(audioInput.files && audioInput.files[0]);
 });
 if (memoryForm) memoryForm.addEventListener("submit", function(event) {
     event.preventDefault();
