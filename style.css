@@ -270,3 +270,23 @@ body.account-open{overflow:hidden}
     border-color: #a65370;
     box-shadow: 0 0 0 2px rgba(166,83,112,.14);
 }
+
+
+/* Project folders and chat organization */
+.folder-tools{margin-top:23px;display:flex;align-items:center;justify-content:space-between}
+.folder-heading{margin:0 0 9px 3px}
+.folder-create-btn{padding:6px 9px;border:1px solid rgba(181,106,120,.22);border-radius:8px;background:rgba(143,48,75,.10);color:#D9A0AC;font-size:10px;font-weight:650}
+.folder-create-btn:active{background:rgba(143,48,75,.24)}
+.folder-list{max-height:145px;overflow-y:auto;margin-bottom:5px}
+.folder-item{width:100%;margin:2px 0;padding:9px 11px;display:block;overflow:hidden;border:1px solid transparent;border-radius:9px;background:transparent;color:#BEB0B5;text-align:left;text-overflow:ellipsis;white-space:nowrap;font-size:11px}
+.folder-item:hover,.folder-item.active{border-color:rgba(181,106,120,.18);background:rgba(143,48,75,.13);color:#F5E7EA}
+.history-row{display:flex;align-items:center;gap:3px;margin-bottom:4px}
+.history-row .history-item{flex:1;width:auto;min-width:0;margin:0}
+.history-move{width:31px;height:34px;flex:0 0 31px;border:1px solid transparent;border-radius:8px;background:transparent;color:#8E7B82;font-size:18px;line-height:1}
+.history-move:hover{border-color:rgba(181,106,120,.2);background:rgba(143,48,75,.12);color:#E7BBC5}
+@media(max-width:700px){
+ .folder-tools{margin-top:19px}
+ .folder-list{max-height:125px}
+ .folder-item{padding:10px 11px}
+ .history-move{width:35px;flex-basis:35px;height:38px}
+}
