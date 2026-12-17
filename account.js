@@ -320,7 +320,7 @@
         }
         if (password.length < 6) { showMessage("Password must be at least 6 characters.", true); return; }
         authSubmit.disabled = true;
-        authSubmit.textContent = mode === "signup" ? "Creating account…" : "Signing in…";
+        authSubmit.textContent = mode === "signup" ? "Creating account…" : (mode === "reset" ? "Updating password…" : "Signing in…");
         var request = mode === "signup"
             ? authRequest("signup?redirect_to=" + encodeURIComponent(window.location.origin), { email: email, password: password })
             : (mode === "reset"
@@ -367,7 +367,7 @@
     });
     if (authForgotBtn) {
         authForgotBtn.addEventListener("click", function () {
-            var email = authEmail.value.replace(/^\\s+|\\s+$/g, "").toLowerCase();
+            var email = authEmail.value.replace(/^\s+|\s+$/g, "").toLowerCase();
             if (!email) {
                 showMessage("Enter your account email first.", true);
                 authEmail.focus();
@@ -391,7 +391,7 @@
 
     if (authResendBtn) {
         authResendBtn.addEventListener("click", function () {
-            var email = authEmail.value.replace(/^\\s+|\\s+$/g, "").toLowerCase();
+            var email = authEmail.value.replace(/^\s+|\s+$/g, "").toLowerCase();
             if (!email) {
                 showMessage("Enter your email address first.", true);
                 authEmail.focus();
@@ -461,6 +461,7 @@
                 hideModal();
                 return true;
             });
+        });
     }
 
     updateAccountUI();
