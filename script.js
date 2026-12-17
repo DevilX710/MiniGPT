@@ -105,6 +105,36 @@ function getMessageText(content) {
     return content.filter(function(part) { return part && part.type === "text"; }).map(function(part) { return part.text || ""; }).join("\n");
 }
 
+function escapeHTML(value) {
+    return String(value).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/\"/g, '&quot;').replace(/'/g, '&#39;');
+}
+function renderInlineMarkdown(value) {
+    var safe = escapeHTML(value);
+    var tick = String.fromCharCode(96);
+    var tickPattern = new RegExp(tick + '([^' + tick + ']+)' + tick, 'g');
+    safe = safe.replace(tickPattern, '<code>$1</code>');
+    safe = safe.replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>');
+    safe = safe.replace(/(^|[^*])\*([^*]+)\*(?!\*)/g, '$1<em>$2</em>');
+    return safe;
+}
+function renderAssistantMarkdown(value) {
+    var lines = String(value || '').replace(/\r/g, '').split('\n');
+    var html = [], paragraph = [], listType = null;
+    function flushParagraph() { if (paragraph.length) { html.push('<p>' + renderInlineMarkdown(paragraph.join(' ')) + '</p>'); paragraph = []; } }
+    function closeList() { if (listType) { html.push(listType === 'ol' ? '</ol>' : '</ul>'); listType = null; } }
+    for (var i = 0; i < lines.length; i++) {
+        var line = lines[i];
+        if (!line.trim()) { flushParagraph(); closeList(); continue; }
+        var heading = line.match(/^\\s{0,3}(#{1,3})\\s+(.+)$/);
+        if (heading) { flushParagraph(); closeList(); var level = heading[1].length; html.push('<h' + level + '>' + renderInlineMarkdown(heading[2]) + '</h' + level + '>'); continue; }
+        if (/^\\s*(---+|\\*\\*\\*+)\\s*$/.test(line)) { flushParagraph(); closeList(); html.push('<hr>'); continue; }
+        var ordered = line.match(/^\\s*\\d+[.)]\\s+(.+)$/);
+        var unordered = line.match(/^\\s*[-*+]\\s+(.+)$/);
+        if (ordered || unordered) { flushParagraph(); var wanted = ordered ? 'ol' : 'ul'; if (listType !== wanted) { closeList(); listType = wanted; html.push('<' + listType + '>'); } html.push('<li>' + renderInlineMarkdown((ordered || unordered)[1]) + '</li>'); continue; }
+        closeList(); paragraph.push(line.trim());
+    }
+    flushParagraph(); closeList(); return html.join('');
+}
 function createMessage(role, content) {
     var message = document.createElement("div");
     message.className = "message " + role;
@@ -127,7 +157,8 @@ function createMessage(role, content) {
     }
     if (messageText) {
         var textNode = document.createElement("div");
-        textNode.textContent = messageText;
+        if (role === "assistant") { textNode.className = "assistant-markdown"; textNode.innerHTML = renderAssistantMarkdown(messageText); }
+        else { textNode.textContent = messageText; }
         bubble.appendChild(textNode);
     }
     message.appendChild(label);
