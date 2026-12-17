@@ -280,8 +280,12 @@
                 });
             }
             if (mode === "signup") {
-                showMessage("Account created! Check your email to confirm it, then sign in.", false);
                 setMode("signin");
+                if (data.user && Array.isArray(data.user.identities) && data.user.identities.length === 0) {
+                    showMessage("An account with this email already exists. Please sign in.", true);
+                } else {
+                    showMessage("Account created! Check your email to confirm it, then sign in.", false);
+                }
             } else {
                 showMessage("Sign in did not return a session. Please try again.", true);
             }
