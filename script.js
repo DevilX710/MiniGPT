@@ -10,6 +10,8 @@ var sidebarBackdrop = document.getElementById("sidebarBackdrop");
 var sidebarClose = document.getElementById("sidebarClose");
 var sidebarNewChat = document.getElementById("sidebarNewChat");
 var historyList = document.getElementById("historyList");
+var folderList = document.getElementById("folderList");
+var createFolderBtn = document.getElementById("createFolderBtn");
 var imageInput = document.getElementById("imageInput");
 var attachImageBtn = document.getElementById("attachImageBtn");
 var imagePreview = document.getElementById("imagePreview");
@@ -22,6 +24,71 @@ var conversation = [];
 var isLoading = false;
 var STORAGE_KEY = "minigpt_chats";
 var currentChatId = Date.now().toString();
+var currentChatFolderId = null;
+var activeFolderId = null;
+
+function folderStorageKey() { return STORAGE_KEY + "_folders"; }
+function loadFolders() {
+    try {
+        var saved = JSON.parse(localStorage.getItem(folderStorageKey()));
+        return Array.isArray(saved) ? saved : [];
+    } catch (error) { return []; }
+}
+function saveFolders(folders) {
+    try { localStorage.setItem(folderStorageKey(), JSON.stringify(folders)); }
+    catch (error) { console.log("Could not save project folders."); }
+}
+function createFolder() {
+    var name = window.prompt("Name your project folder:");
+    if (!name || !name.trim()) return;
+    name = name.trim().slice(0, 32);
+    var folders = loadFolders();
+    if (folders.some(function(folder) { return folder.name.toLowerCase() === name.toLowerCase(); })) {
+        window.alert("A folder with that name already exists.");
+        return;
+    }
+    var folder = { id: "folder-" + Date.now().toString() + Math.random().toString(36).slice(2, 6), name: name };
+    folders.push(folder);
+    saveFolders(folders);
+    activeFolderId = folder.id;
+    renderHistory();
+}
+function moveChatToFolder(chatId) {
+    var chats = loadHistory();
+    var chat = chats.find(function(item) { return item.id === chatId; });
+    if (!chat) return;
+    var folders = loadFolders();
+    var choices = ["0. All chats"].concat(folders.map(function(folder, index) { return (index + 1) + ". " + folder.name; }));
+    var answer = window.prompt("Move this chat to:\n" + choices.join("\n") + "\n\nEnter a number:");
+    if (answer === null) return;
+    var choice = parseInt(answer, 10);
+    if (isNaN(choice) || choice < 0 || choice > folders.length) {
+        window.alert("Please enter a valid folder number.");
+        return;
+    }
+    chat.folderId = choice === 0 ? null : folders[choice - 1].id;
+    try { localStorage.setItem(STORAGE_KEY, JSON.stringify(chats)); } catch (error) {}
+    if (chat.id === currentChatId) currentChatFolderId = chat.folderId;
+    renderHistory();
+}
+function renderFolders() {
+    if (!folderList) return;
+    folderList.innerHTML = "";
+    var allButton = document.createElement("button");
+    allButton.type = "button";
+    allButton.className = "folder-item" + (activeFolderId === null ? " active" : "");
+    allButton.textContent = "▦  All chats";
+    allButton.addEventListener("click", function() { activeFolderId = null; renderHistory(); });
+    folderList.appendChild(allButton);
+    loadFolders().forEach(function(folder) {
+        var button = document.createElement("button");
+        button.type = "button";
+        button.className = "folder-item" + (activeFolderId === folder.id ? " active" : "");
+        button.textContent = "▰  " + folder.name;
+        button.addEventListener("click", function() { activeFolderId = folder.id; renderHistory(); });
+        folderList.appendChild(button);
+    });
+}
 
 function loadHistory() {
     try {
@@ -49,6 +116,7 @@ function saveHistory() {
         id: currentChatId,
         title: firstUserMessage ? getMessageText(firstUserMessage.content).slice(0, 42) : "New conversation",
         messages: conversation,
+        folderId: currentChatFolderId,
         updated: Date.now()
     };
     if (existing >= 0) chats[existing] = chatData;
@@ -63,16 +131,22 @@ function saveHistory() {
 }
 
 function renderHistory() {
-    var chats = loadHistory();
+    var allChats = loadHistory();
+    renderFolders();
+    var chats = allChats.filter(function(chat) {
+        return activeFolderId === null ? true : chat.folderId === activeFolderId;
+    });
     historyList.innerHTML = "";
     if (!chats.length) {
         var empty = document.createElement("div");
         empty.className = "history-empty";
-        empty.textContent = "Your conversations will appear here.";
+        empty.textContent = activeFolderId ? "No chats in this folder yet." : "Your conversations will appear here.";
         historyList.appendChild(empty);
         return;
     }
     chats.forEach(function(chat) {
+        var row = document.createElement("div");
+        row.className = "history-row";
         var item = document.createElement("button");
         item.className = "history-item" + (chat.id === currentChatId ? " active" : "");
         item.textContent = chat.title || (chat.messages && chat.messages[0] ? getMessageText(chat.messages[0].content).slice(0, 42) : "Conversation");
@@ -81,7 +155,19 @@ function renderHistory() {
             loadChat(chat.id);
             closeMenu();
         });
-        historyList.appendChild(item);
+        var move = document.createElement("button");
+        move.className = "history-move";
+        move.type = "button";
+        move.textContent = "···";
+        move.setAttribute("aria-label", "Move chat to a folder");
+        move.title = "Move to folder";
+        move.addEventListener("click", function(event) {
+            event.stopPropagation();
+            moveChatToFolder(chat.id);
+        });
+        row.appendChild(item);
+        row.appendChild(move);
+        historyList.appendChild(row);
     });
 }
 
@@ -261,6 +347,7 @@ function startNewChat() {
     saveHistory();
     conversation = [];
     currentChatId = Date.now().toString() + Math.random().toString(36).slice(2, 6);
+    currentChatFolderId = activeFolderId;
     messagesContainer.innerHTML = "";
     welcome.style.display = "block";
     messageInput.value = "";
@@ -278,6 +365,7 @@ function loadChat(chatId) {
     var selected = chats.find(function(chat) { return chat.id === chatId; });
     if (!selected) return;
     currentChatId = selected.id;
+    currentChatFolderId = selected.folderId || null;
     conversation = selected.messages || [];
     messagesContainer.innerHTML = "";
     if (!conversation.length) {
@@ -372,5 +460,6 @@ document.querySelectorAll(".suggestion").forEach(function(button) {
     });
 });
 
+if (createFolderBtn) createFolderBtn.addEventListener("click", createFolder);
 renderHistory();
 console.log("MiniGPT initialized successfully!");
