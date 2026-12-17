@@ -128,7 +128,7 @@ function renderAssistantMarkdown(value) {
         var heading = line.match(/^\s{0,3}(#{1,3})\s+(.+)$/);
         if (heading) { flushParagraph(); closeList(); var level = heading[1].length; html.push('<h' + level + '>' + renderInlineMarkdown(heading[2]) + '</h' + level + '>'); continue; }
         if (/^\s*(---+|\*\*\*+)\s*$/.test(line)) { flushParagraph(); closeList(); html.push('<hr>'); continue; }
-        var ordered = line.match(/^\s*\\d+[.)]\s+(.+)$/);
+        var ordered = line.match(/^\s*\d+[.)]\s+(.+)$/);
         var unordered = line.match(/^\s*[-*+]\s+(.+)$/);
         if (ordered || unordered) { flushParagraph(); var wanted = ordered ? 'ol' : 'ul'; if (listType !== wanted) { closeList(); listType = wanted; html.push('<' + listType + '>'); } html.push('<li>' + renderInlineMarkdown((ordered || unordered)[1]) + '</li>'); continue; }
         closeList(); paragraph.push(line.trim());
