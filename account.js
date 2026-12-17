@@ -38,8 +38,19 @@
         catch (e) { return null; }
     }
     function storeSession(value) {
+        var previousUserId = currentUser && currentUser.id ? currentUser.id : null;
         session = value;
         currentUser = value && value.user ? value.user : null;
+        var nextUserId = currentUser && currentUser.id ? currentUser.id : null;
+        if (previousUserId !== nextUserId) {
+            remoteIds = {};
+            syncedCounts = {};
+            syncQueue = Promise.resolve();
+            if (typeof conversation !== "undefined") conversation = [];
+            if (typeof messagesContainer !== "undefined") messagesContainer.innerHTML = "";
+            if (typeof welcome !== "undefined") welcome.style.display = "block";
+            if (typeof currentChatId !== "undefined") currentChatId = Date.now().toString() + Math.random().toString(36).slice(2, 6);
+        }
         setStorageScope();
         try {
             if (value) localStorage.setItem(SESSION_KEY, JSON.stringify(value));
@@ -175,27 +186,29 @@
         }
         try { localStorage.setItem(STORAGE_KEY, JSON.stringify(chats)); } catch (e) {}
     }
-    function syncChat(chat) {
-        if (!session || !currentUser || !chat || !chat.messages) return Promise.resolve();
+    function syncChat(chat, ownerId) {
+        if (!session || !currentUser || currentUser.id !== ownerId || !chat || !chat.messages) return Promise.resolve();
         var remoteId = chat.remoteId || remoteIds[chat.id];
         var create = remoteId ? Promise.resolve(remoteId) : apiRequest("conversations?select=id", {
             method: "POST",
             prefer: "return=representation",
             body: [{ user_id: currentUser.id, title: chat.title || "New chat" }]
         }).then(function (rows) {
+            if (!session || !currentUser || currentUser.id !== ownerId) return null;
             if (!rows || !rows[0] || !rows[0].id) throw new Error("Could not create cloud conversation.");
             remoteIds[chat.id] = rows[0].id;
             saveLocalChatMeta(chat.id, rows[0].id);
             return rows[0].id;
         });
         return create.then(function (id) {
+            if (!id || !session || !currentUser || currentUser.id !== ownerId) return null;
             var synced = syncedCounts[chat.id] || 0;
             var newMessages = chat.messages.slice(synced);
             if (!newMessages.length) return null;
             var rows = newMessages.map(function (message) {
                 return {
                     conversation_id: id,
-                    user_id: currentUser.id,
+                    user_id: ownerId,
                     role: message.role,
                     content: message.content
                 };
@@ -203,6 +216,7 @@
             return apiRequest("messages", { method: "POST", body: rows, prefer: "return=minimal" })
                 .then(function () { syncedCounts[chat.id] = synced + newMessages.length; });
         }).then(function () {
+            if (!session || !currentUser || currentUser.id !== ownerId) return null;
             var id = remoteIds[chat.id] || remoteId;
             if (id) {
                 return apiRequest("conversations?id=eq." + encodeURIComponent(id), {
@@ -215,9 +229,13 @@
     }
     function queueSync(chat) {
         if (!session || !chat) return;
+        var ownerId = currentUser.id;
         var snapshot;
         try { snapshot = JSON.parse(JSON.stringify(chat)); } catch (e) { return; }
-        syncQueue = syncQueue.then(function () { return syncChat(snapshot); })
+        syncQueue = syncQueue.then(function () {
+            if (!session || !currentUser || currentUser.id !== ownerId) return null;
+            return syncChat(snapshot, ownerId);
+        })
             .catch(function (error) {
                 console.warn("MiniGPT cloud sync:", error.message);
                 showMessage("Chat saved on this device. Cloud sync will retry when you are online.", true);
