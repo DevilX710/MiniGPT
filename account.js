@@ -492,6 +492,7 @@
         });
     }
 
+    setMode("signin");
     updateAccountUI();
     handleAuthRedirect().then(function (handled) {
         if (!handled && session && session.access_token) {
