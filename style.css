@@ -235,3 +235,5 @@ body.account-open{overflow:hidden}
 }
 .auth-forgot:hover,.auth-resend:hover{color:#E7BBC5;text-decoration:underline}
 .auth-forgot:disabled,.auth-resend:disabled{opacity:.5}
+
+.auth-forgot[hidden],.auth-resend[hidden],.account-modal input[hidden],.account-modal label[hidden]{display:none!important}
