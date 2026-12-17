@@ -43,7 +43,7 @@ Required Auth settings:
 1. Set the Site URL to https://minigpt.pages.dev.
 2. Add https://minigpt.pages.dev/** to allowed Redirect URLs (or the exact root URL if preferred).
 3. Keep email confirmation enabled.
-4. Configure a custom SMTP provider before inviting real users. Supabase's built-in sender is restricted to pre-authorized team addresses and currently has a very low project-wide sending limit; it is not a production mail service.
+4. Custom SMTP is entered with Brevo, but email delivery is not yet working: Brevo currently rejects the Supabase connection with `525 5.7.1 Unauthorized IP address`. Resolve the SMTP-key IP allowlist in Brevo before inviting real users. Supabase's built-in sender is restricted to pre-authorized team addresses and has a very low project-wide sending limit; it is not a production mail service.
 5. Enable leaked-password protection in Auth security settings.
 6. Add CAPTCHA/bot protection before public signup.
 
