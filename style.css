@@ -247,3 +247,26 @@ body.account-open{overflow:hidden}
 .assistant-markdown strong{color:#F4DCE2;font-weight:700}.assistant-markdown em{color:#D9B5BE}
 .assistant-markdown code{padding:2px 5px;border:1px solid rgba(181,106,120,.18);border-radius:5px;background:#211519;color:#E8B7C3;font-family:Menlo,Consolas,monospace;font-size:.9em}
 .assistant-markdown hr{height:1px;margin:14px 0;border:0;background:rgba(255,255,255,.10)}
+
+
+/* SAGE study-mode control */
+.study-mode-btn {
+    flex: 0 0 auto;
+    min-height: 34px;
+    padding: 0 10px;
+    border: 1px solid rgba(255,255,255,.12);
+    border-radius: 10px;
+    background: #171316;
+    color: #c9a0ad;
+    font: inherit;
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: .04em;
+    cursor: pointer;
+}
+.study-mode-btn.active {
+    color: #fff;
+    background: #632b40;
+    border-color: #a65370;
+    box-shadow: 0 0 0 2px rgba(166,83,112,.14);
+}
