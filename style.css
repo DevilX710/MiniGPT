@@ -237,3 +237,13 @@ body.account-open{overflow:hidden}
 .auth-forgot:disabled,.auth-resend:disabled{opacity:.5}
 
 .auth-forgot[hidden],.auth-resend[hidden],.account-modal input[hidden],.account-modal label[hidden]{display:none!important}
+
+
+.assistant-markdown{font-size:14px;line-height:1.75;color:#E9E6EF;overflow-wrap:anywhere}
+.assistant-markdown p{margin:0 0 12px}.assistant-markdown p:last-child{margin-bottom:0}
+.assistant-markdown h1,.assistant-markdown h2,.assistant-markdown h3{margin:17px 0 8px;color:#F5E7EA;line-height:1.35;font-weight:700}
+.assistant-markdown h1{font-size:19px}.assistant-markdown h2{font-size:17px}.assistant-markdown h3{font-size:15px}
+.assistant-markdown ul,.assistant-markdown ol{margin:7px 0 13px;padding-left:23px}.assistant-markdown li{padding-left:3px;margin:5px 0}
+.assistant-markdown strong{color:#F4DCE2;font-weight:700}.assistant-markdown em{color:#D9B5BE}
+.assistant-markdown code{padding:2px 5px;border:1px solid rgba(181,106,120,.18);border-radius:5px;background:#211519;color:#E8B7C3;font-family:Menlo,Consolas,monospace;font-size:.9em}
+.assistant-markdown hr{height:1px;margin:14px 0;border:0;background:rgba(255,255,255,.10)}
