@@ -25,6 +25,7 @@
     var authPassword = document.getElementById("authPassword");
     var authSubmit = document.getElementById("authSubmit");
     var authModeToggle = document.getElementById("authModeToggle");
+    var authForgotBtn = document.getElementById("authForgotBtn");
     var authResendBtn = document.getElementById("authResendBtn");
     var authMessage = document.getElementById("authMessage");
     var authFormPanel = document.getElementById("authFormPanel");
@@ -77,11 +78,21 @@
     }
     function setMode(nextMode) {
         mode = nextMode;
-        document.getElementById("authHeading").textContent = mode === "signup" ? "Create your account" : "Welcome back";
-        document.getElementById("authSubheading").textContent = mode === "signup" ? "Save your conversations across devices." : "Sign in to continue your workspace.";
-        authSubmit.textContent = mode === "signup" ? "Create account" : "Sign in";
+        var resetMode = mode === "reset";
+        document.getElementById("authHeading").textContent = mode === "signup" ? "Create your account" : (resetMode ? "Choose a new password" : "Welcome back");
+        document.getElementById("authSubheading").textContent = mode === "signup" ? "Save your conversations across devices." : (resetMode ? "Set a new password for your account." : "Sign in to continue your workspace.");
+        authSubmit.textContent = mode === "signup" ? "Create account" : (resetMode ? "Update password" : "Sign in");
         authModeToggle.textContent = mode === "signup" ? "Already have an account? Sign in" : "New to MiniGPT? Create account";
-        authPassword.autocomplete = mode === "signup" ? "new-password" : "current-password";
+        authPassword.autocomplete = mode === "signup" || resetMode ? "new-password" : "current-password";
+        var emailLabel = document.querySelector('label[for="authEmail"]');
+        var passwordLabel = document.querySelector('label[for="authPassword"]');
+        authEmail.hidden = resetMode;
+        authEmail.required = !resetMode;
+        if (emailLabel) emailLabel.hidden = resetMode;
+        if (passwordLabel) passwordLabel.textContent = resetMode ? "New password" : "Password";
+        authPassword.placeholder = resetMode ? "Enter your new password" : "At least 6 characters";
+        authModeToggle.hidden = resetMode;
+        if (authForgotBtn) authForgotBtn.hidden = mode !== "signin";
         if (authResendBtn) authResendBtn.hidden = mode !== "signin";
         showMessage("", false);
     }
@@ -99,13 +110,13 @@
             return data;
         });
     }
-    function authRequest(path, body, accessToken) {
+    function authRequest(path, body, accessToken, method) {
         var headers = { "Content-Type": "application/json", "apikey": SUPABASE_KEY };
         if (accessToken) headers.Authorization = "Bearer " + accessToken;
         return fetch(SUPABASE_URL + "/auth/v1/" + path, {
-            method: "POST",
+            method: method || "POST",
             headers: headers,
-            body: JSON.stringify(body || {})
+            body: (method || "POST") === "GET" ? undefined : JSON.stringify(body || {})
         }).then(parseResponse);
     }
     function saveAuthSession(data) {
@@ -291,8 +302,18 @@
         authSubmit.textContent = mode === "signup" ? "Creating account…" : "Signing in…";
         var request = mode === "signup"
             ? authRequest("signup?redirect_to=" + encodeURIComponent(window.location.origin), { email: email, password: password })
-            : authRequest("token?grant_type=password", { email: email, password: password });
+            : (mode === "reset"
+                ? authRequest("user", { password: password }, session && session.access_token, "PUT")
+                : authRequest("token?grant_type=password", { email: email, password: password }));
         request.then(function (data) {
+            if (mode === "reset") {
+                return authRequest("logout", {}, session && session.access_token).catch(function () {}).then(function () {
+                    storeSession(null);
+                    setMode("signin");
+                    updateAccountUI();
+                    showMessage("Password updated. Sign in with your new password.", false);
+                });
+            }
             if (saveAuthSession(data)) {
                 showMessage("You're signed in. Loading your chats…", false);
                 return loadCloudChats().then(function () {
@@ -323,6 +344,30 @@
             authSubmit.textContent = mode === "signup" ? "Create account" : "Sign in";
         });
     });
+    if (authForgotBtn) {
+        authForgotBtn.addEventListener("click", function () {
+            var email = authEmail.value.replace(/^\\s+|\\s+$/g, "").toLowerCase();
+            if (!email) {
+                showMessage("Enter your account email first.", true);
+                authEmail.focus();
+                return;
+            }
+            authForgotBtn.disabled = true;
+            authForgotBtn.textContent = "Requesting…";
+            authRequest("recover?redirect_to=" + encodeURIComponent(window.location.origin), { email: email })
+                .then(function () {
+                    showMessage("If an account exists for that email, a password reset link has been requested.", false);
+                })
+                .catch(function (error) {
+                    showMessage(error.message || "Could not request a password reset.", true);
+                })
+                .then(function () {
+                    authForgotBtn.disabled = false;
+                    authForgotBtn.textContent = "Forgot password?";
+                });
+        });
+    }
+
     if (authResendBtn) {
         authResendBtn.addEventListener("click", function () {
             var email = authEmail.value.replace(/^\\s+|\\s+$/g, "").toLowerCase();
@@ -363,6 +408,7 @@
         if (hash.indexOf("access_token=") === -1) return Promise.resolve(false);
         var params = new URLSearchParams(hash.charAt(0) === "#" ? hash.slice(1) : hash);
         var accessToken = params.get("access_token");
+        var redirectType = params.get("type") || "";
         if (!accessToken) return Promise.resolve(false);
 
         return fetch(SUPABASE_URL + "/auth/v1/user", {
@@ -381,12 +427,19 @@
             if (window.history && window.history.replaceState) {
                 window.history.replaceState(null, document.title, window.location.pathname + window.location.search);
             }
-            return loadCloudChats();
-        }).then(function () {
-            showMessage("Email confirmed. You're signed in.", false);
-            hideModal();
-            return true;
-        });
+            if (redirectType === "recovery") {
+                setMode("reset");
+                showModal();
+                authFormPanel.hidden = false;
+                accountUserPanel.hidden = true;
+                showMessage("Email verified. Enter your new password below.", false);
+                return true;
+            }
+            return loadCloudChats().then(function () {
+                showMessage("Email confirmed. You're signed in.", false);
+                hideModal();
+                return true;
+            });
     }
 
     updateAccountUI();
