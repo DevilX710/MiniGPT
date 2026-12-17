@@ -151,3 +151,17 @@ body.menu-open .sidebar-backdrop{opacity:1;visibility:visible}
 .sidebar-footer{padding-top:15px;border-top:1px solid rgba(255,255,255,.07);color:#766970;font-size:10px}
 .sidebar-footer span{padding:0 4px;color:#B56A78}
 @media(max-width:700px){.sidebar{padding-top:19px}.sidebar-new-chat{margin-top:19px}}
+
+
+/* Image attachment support */
+.image-preview{position:relative;max-width:var(--content);margin:0 auto 9px;padding:8px 12px;border:1px solid var(--border);border-radius:14px;background:rgba(23,17,20,.96)}
+.image-preview[hidden]{display:none}
+.image-preview img{display:block;max-width:110px;max-height:90px;border-radius:9px;object-fit:cover}
+.image-preview button{position:absolute;top:4px;left:112px;width:25px;height:25px;border:1px solid rgba(255,255,255,.15);border-radius:50%;background:#2b1b21;color:#fff;font-size:19px;line-height:20px}
+.input-box .attach-btn{width:38px;height:42px;flex:0 0 38px;margin:0 10px 0 0;display:inline-flex;align-items:center;justify-content:center;border:0;border-radius:11px;background:transparent;color:#B98A94}
+.input-box .attach-btn svg{width:21px;height:21px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+.input-box .attach-btn:active{background:rgba(143,48,75,.18)}
+.input-box .attach-btn:disabled{opacity:.5}
+.message-image{display:block;width:auto;max-width:100%;max-height:280px;margin:0 0 10px;border-radius:11px;object-fit:contain}
+.message-content img+div{margin-top:4px}
+@media(max-width:700px){.input-box .attach-btn{width:34px;flex-basis:34px;margin-right:7px}.image-preview{margin-bottom:7px}}
