@@ -165,3 +165,25 @@ body.menu-open .sidebar-backdrop{opacity:1;visibility:visible}
 .message-image{display:block;width:auto;max-width:100%;max-height:280px;margin:0 0 10px;border-radius:11px;object-fit:contain}
 .message-content img+div{margin-top:4px}
 @media(max-width:700px){.input-box .attach-btn{width:34px;flex-basis:34px;margin-right:7px}.image-preview{margin-bottom:7px}}
+
+
+/* Burgundy scrollbar for the message composer */
+.input-box textarea{
+    scrollbar-width:thin;
+    scrollbar-color:#8F304B #21171B;
+}
+.input-box textarea::-webkit-scrollbar{
+    width:5px;
+}
+.input-box textarea::-webkit-scrollbar-track{
+    background:#21171B;
+    border-radius:8px;
+}
+.input-box textarea::-webkit-scrollbar-thumb{
+    background:#8F304B;
+    border:1px solid #21171B;
+    border-radius:8px;
+}
+.input-box textarea::-webkit-scrollbar-thumb:hover{
+    background:#B85B73;
+}
