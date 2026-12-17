@@ -338,12 +338,15 @@
                 : authRequest("token?grant_type=password", { email: email, password: password }));
         request.then(function (data) {
             if (mode === "reset") {
-                return authRequest("logout", {}, session && session.access_token).catch(function () {}).then(function () {
-                    storeSession(null);
-                    setMode("signin");
-                    updateAccountUI();
-                    showMessage("Password updated. Sign in with your new password.", false);
-                });
+                var resetSession = session;
+                storeSession(null);
+                setMode("signin");
+                updateAccountUI();
+                showMessage("Password updated. Sign in with your new password.", false);
+                if (resetSession && resetSession.access_token) {
+                    authRequest("logout", {}, resetSession.access_token).catch(function () {});
+                }
+                return;
             }
             if (saveAuthSession(data)) {
                 showMessage("You're signed in. Loading your chats…", false);
