@@ -36,7 +36,7 @@
 
 ### Email delivery
 
-Custom SMTP is not configured. Supabase's built-in sender is for development/testing, sends only to pre-authorized team addresses, and currently has a two-email-per-hour project limit. This explains the signup confirmation email failure. Configure a company-approved SMTP provider and verified sender identity, then test signup, resend, and password reset. Keep email confirmation enabled.
+Custom SMTP has been entered in Supabase using Brevo SMTP credentials, but delivery is currently blocked by Brevo with `525 5.7.1 Unauthorized IP address`. This means the SMTP connection reaches Brevo, but Brevo's SMTP-key IP allowlist rejects the outbound Supabase IP. In Brevo, open Settings → Security → Authorized IPs → Unauthorized IP addresses and review the blocked IP. Authorize it only if Brevo identifies it as the expected Supabase SMTP connection; do not add the developer's home IP. After authorization, test signup, resend (respect the 30-second per-address cooldown), and password reset. Keep email confirmation enabled. The frontend now displays distinct guidance for the Brevo 525 error and the 30-second resend cooldown.
 
 Credentials required from the company/project owner:
 
