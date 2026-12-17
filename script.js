@@ -12,6 +12,12 @@ var sidebarNewChat = document.getElementById("sidebarNewChat");
 var historyList = document.getElementById("historyList");
 var folderList = document.getElementById("folderList");
 var createFolderBtn = document.getElementById("createFolderBtn");
+var memoryOpenBtn = document.getElementById("memoryOpenBtn");
+var memoryBackdrop = document.getElementById("memoryBackdrop");
+var memoryClose = document.getElementById("memoryClose");
+var memoryForm = document.getElementById("memoryForm");
+var memoryInput = document.getElementById("memoryInput");
+var memoryList = document.getElementById("memoryList");
 var imageInput = document.getElementById("imageInput");
 var attachImageBtn = document.getElementById("attachImageBtn");
 var imagePreview = document.getElementById("imagePreview");
@@ -29,6 +35,61 @@ var currentChatFolderId = null;
 var activeFolderId = null;
 
 function folderStorageKey() { return STORAGE_KEY + "_folders"; }
+function memoryStorageKey() { return STORAGE_KEY + "_memories"; }
+function loadMemories() {
+    try {
+        var saved = JSON.parse(localStorage.getItem(memoryStorageKey()));
+        return Array.isArray(saved) ? saved.filter(function(item) { return typeof item === "string"; }).slice(0, 20) : [];
+    } catch (error) { return []; }
+}
+function saveMemories(memories) {
+    try { localStorage.setItem(memoryStorageKey(), JSON.stringify(memories.slice(0, 20))); }
+    catch (error) { window.alert("Could not save memory. Your device storage may be full."); }
+}
+function renderMemories() {
+    if (!memoryList) return;
+    memoryList.innerHTML = "";
+    var memories = loadMemories();
+    if (!memories.length) {
+        var empty = document.createElement("div");
+        empty.className = "memory-empty";
+        empty.textContent = "Nothing saved yet. Add a detail above.";
+        memoryList.appendChild(empty);
+        return;
+    }
+    memories.forEach(function(memory, index) {
+        var row = document.createElement("div");
+        row.className = "memory-item";
+        var content = document.createElement("span");
+        content.textContent = memory;
+        var remove = document.createElement("button");
+        remove.type = "button";
+        remove.className = "memory-delete";
+        remove.textContent = "×";
+        remove.setAttribute("aria-label", "Delete saved memory");
+        remove.addEventListener("click", function() {
+            var updated = loadMemories();
+            updated.splice(index, 1);
+            saveMemories(updated);
+            renderMemories();
+        });
+        row.appendChild(content);
+        row.appendChild(remove);
+        memoryList.appendChild(row);
+    });
+}
+function openMemoryManager() {
+    if (!memoryBackdrop) return;
+    renderMemories();
+    memoryBackdrop.hidden = false;
+    document.body.classList.add("memory-open");
+    if (memoryInput) memoryInput.focus();
+}
+function closeMemoryManager() {
+    if (!memoryBackdrop) return;
+    memoryBackdrop.hidden = true;
+    document.body.classList.remove("memory-open");
+}
 function loadFolders() {
     try {
         var saved = JSON.parse(localStorage.getItem(folderStorageKey()));
@@ -323,7 +384,7 @@ async function sendMessage(text) {
         var response = await fetch("/api/chat", {
             method: "POST",
             headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ messages: conversation, studyMode: studyModeEnabled, webSearch: webSearchEnabled })
+            body: JSON.stringify({ messages: conversation, studyMode: studyModeEnabled, webSearch: webSearchEnabled, memories: loadMemories() })
         });
         var data = await response.json();
         if (!response.ok) throw new Error(data.error || "AI request failed.");
@@ -488,5 +549,28 @@ document.querySelectorAll(".suggestion").forEach(function(button) {
 });
 
 if (createFolderBtn) createFolderBtn.addEventListener("click", createFolder);
+if (memoryOpenBtn) memoryOpenBtn.addEventListener("click", openMemoryManager);
+if (memoryClose) memoryClose.addEventListener("click", closeMemoryManager);
+if (memoryBackdrop) memoryBackdrop.addEventListener("click", function(event) {
+    if (event.target === memoryBackdrop) closeMemoryManager();
+});
+if (memoryForm) memoryForm.addEventListener("submit", function(event) {
+    event.preventDefault();
+    var value = memoryInput.value.replace(/^\\s+|\\s+$/g, "").slice(0, 240);
+    if (!value) return;
+    var memories = loadMemories();
+    if (memories.some(function(item) { return item.toLowerCase() === value.toLowerCase(); })) {
+        window.alert("That memory is already saved.");
+        return;
+    }
+    if (memories.length >= 20) {
+        window.alert("You can save up to 20 memories. Delete one to add another.");
+        return;
+    }
+    memories.push(value);
+    saveMemories(memories);
+    memoryInput.value = "";
+    renderMemories();
+});
 renderHistory();
 console.log("MiniGPT initialized successfully!");
