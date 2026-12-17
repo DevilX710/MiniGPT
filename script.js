@@ -217,7 +217,6 @@ async function sendMessage(text) {
     } catch (error) {
         hideTyping();
         createMessage("assistant", "Sorry! Something went wrong.\n\n" + error.message + "\n\nPlease try again.");
-        conversation.pop();
         saveHistory();
         scrollToBottom();
     } finally {
