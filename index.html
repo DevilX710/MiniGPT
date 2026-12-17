@@ -51,8 +51,24 @@
             <div class="history-list" id="historyList">
                 <div class="history-empty">Your conversations will appear here.</div>
             </div>
+            <button class="memory-open-btn" id="memoryOpenBtn" type="button">✧  AI memory</button>
             <div class="sidebar-footer">MiniGPT <span>•</span> Personal AI workspace</div>
         </aside>
+
+        <div class="memory-backdrop" id="memoryBackdrop" hidden>
+            <section class="memory-modal" role="dialog" aria-modal="true" aria-labelledby="memoryHeading">
+                <button class="memory-close" id="memoryClose" type="button" aria-label="Close">×</button>
+                <div class="memory-mark">✧</div>
+                <h2 id="memoryHeading">AI memory</h2>
+                <p>Save details you want MiniGPT to remember between chats. Memories stay on this device.</p>
+                <form id="memoryForm">
+                    <input id="memoryInput" type="text" maxlength="240" placeholder="e.g. I prefer short, step-by-step answers" autocomplete="off">
+                    <button type="submit" id="memorySaveBtn">Save memory</button>
+                </form>
+                <div class="memory-list" id="memoryList"></div>
+                <div class="memory-note">Only save information you're comfortable storing on this device.</div>
+            </section>
+        </div>
 
         <div class="account-backdrop" id="accountBackdrop" hidden>
             <section class="account-modal" role="dialog" aria-modal="true" aria-labelledby="authHeading">
