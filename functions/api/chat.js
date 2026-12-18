@@ -1,3 +1,22 @@
+function shouldUseSage(messages) {
+    const latest = messages.slice().reverse().find(function (message) { return message.role === "user"; });
+    if (!latest) return false;
+    const text = typeof latest.content === "string"
+        ? latest.content
+        : Array.isArray(latest.content)
+            ? latest.content.filter(function (part) { return part && part.type === "text"; }).map(function (part) { return part.text || ""; }).join(" ")
+            : "";
+    const value = text.toLowerCase();
+    const explicitStudy = /\b(ssc|hsc|class\s*(9|10|nine|ten)|grade\s*(9|10)|board exam|textbook|nctb|chapter\s*\d+|mcq|cq|creative question|short question|exam answer|marks?\s*\d+)\b/i.test(value);
+    const subjectTerms = /পদার্থবিজ্ঞান|রসায়ন|রসায়ন|জীববিজ্ঞান|উচ্চতর গণিত|সাধারণ গণিত|বাংলা ব্যাকরণ|ইংরেজি ব্যাকরণ|তথ্য ও যোগাযোগ প্রযুক্তি|physics|chemistry|biology|algebra|geometry|trigonometry|periodic table|chemical bond|mole concept|newton.?s law|refraction|reflection|electricity|acceleration|velocity|photosynthesis|cell division|grammar/i.test(value);
+    const homeworkIntent = /\b(solve|explain|answer|help me with|show steps|calculate)\b/i.test(value) && /\b(this question|this problem|the question|question|sum|equation|formula|numerical|homework|assignment)\b/i.test(value);
+    const banglaStudyIntent = /সমাধান|ব্যাখ্যা কর|উত্তর দাও|নির্ণয় কর|নির্ণয় কর|সূত্র|সৃজনশীল|বহুনির্বাচনি|অনুশীলনী|প্রশ্নের উত্তর/.test(value);
+    const hasStudyImageIntent = Array.isArray(latest.content) &&
+        latest.content.some(function (part) { return part && part.type === "image_url"; }) &&
+        /\b(solve|answer|explain|read|transcribe|question|homework|assignment)\b/i.test(value);
+    return explicitStudy || subjectTerms || homeworkIntent || banglaStudyIntent || hasStudyImageIntent;
+}
+
 export async function onRequestPost(context) {
     try {
         const rawBody = await context.request.text();
@@ -89,7 +108,7 @@ export async function onRequestPost(context) {
 
 
 
-        if (body.studyMode === true) {
+        if (shouldUseSage(messages)) {
             const latestUser = messages.slice().reverse().find(function (message) { return message.role === "user"; });
             if (!latestUser) return Response.json({ error: "Please send a study question." }, { status: 400 });
 
