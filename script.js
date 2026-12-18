@@ -31,10 +31,30 @@ var conversation = [];
 var isLoading = false;
 var activeChatController = null;
 var STORAGE_KEY = "minigpt_chats";
+var DRAFT_STORAGE_KEY = "minigpt_unsent_draft";
 var currentChatId = Date.now().toString();
 var currentChatFolderId = null;
 var activeFolderId = null;
 
+function saveDraft() {
+    try {
+        var draft = messageInput ? messageInput.value.slice(0, 4000) : "";
+        if (draft) localStorage.setItem(DRAFT_STORAGE_KEY, draft);
+        else localStorage.removeItem(DRAFT_STORAGE_KEY);
+    } catch (error) {
+        // Draft recovery is optional; keep the composer usable if storage is unavailable.
+    }
+}
+function restoreDraft() {
+    try {
+        var draft = localStorage.getItem(DRAFT_STORAGE_KEY);
+        if (draft && messageInput && !messageInput.value) {
+            messageInput.value = draft.slice(0, 4000);
+            messageInput.style.height = "25px";
+            messageInput.style.height = Math.min(messageInput.scrollHeight, 160) + "px";
+        }
+    } catch (error) {}
+}
 function folderStorageKey() { return STORAGE_KEY + "_folders"; }
 function memoryStorageKey() { return STORAGE_KEY + "_memories"; }
 function loadMemories() {
@@ -615,7 +635,7 @@ imageInput.addEventListener("change", function() {
     processImageFile(imageInput.files && imageInput.files[0]);
 });
 
-messageInput.addEventListener("paste", function(event) {
+messageInput.addEventListener("input", saveDraft);\nrestoreDraft();\n\nmessageInput.addEventListener("paste", function(event) {
     var clipboard = event.clipboardData;
     if (!clipboard) return;
     var imageFile = null;
