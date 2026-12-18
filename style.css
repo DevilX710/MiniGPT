@@ -324,3 +324,7 @@ body.memory-open{overflow:hidden}
 @media(max-width:700px){.voice-btn{width:30px;flex-basis:30px;margin-right:4px}.input-box .attach-btn{width:30px;flex-basis:30px;margin-right:4px}}
 
 
+
+/* Clickable source citations in assistant answers */
+.assistant-markdown a{color:#D99AA8;text-decoration:underline;text-decoration-color:rgba(217,154,168,.55);text-underline-offset:2px;overflow-wrap:anywhere}
+.assistant-markdown a:active{color:#F0BCC8}
