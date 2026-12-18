@@ -130,7 +130,7 @@ export async function onRequestPost(context) {
 
             let extractedText = "";
             if (imageUser) {
-                const sageAnonKey = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdWIiLCJyZWYiOiJ0ZWx3eWticm5ucXNxYmJobWJ1bSIsInJvbGUiOiJhbm9uIiwiaWF0IjoxNzg2NjI2NDI0LCJleHAiOjIxMDIyMDI0MjR9._fEIbHzyHtIGboT0Q6zAL2vMGXquQWj9I92yfmymF6Y";
+                const sageAnonKey = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InRlbHd5a2Jybm5xcXNiYmhtYnVtIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODY2MjY0MjQsImV4cCI6MjEwMjIwMjQyNH0._fEIbHzyHtIGboT0Q6zAL2vMGXquQWj9I92yfmymF6Y";
                 const visionResponse = await fetch("https://openrouter.ai/api/v1/chat/completions", {
                     method: "POST",
                     headers: {
@@ -172,7 +172,7 @@ export async function onRequestPost(context) {
                 : "STUDENT REQUEST:\n" + originalQuestion +
                     "\n\nAnswer as a Bangladesh SSC tutor. Use relevant textbook knowledge where possible. Explain in simple Bangla if the student uses Bangla; otherwise use English. Show calculations step by step.";
 
-            const sageAnonKey = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdWIiLCJyZWYiOiJ0ZWx3eWticm5ucXNxYmJobWJ1bSIsInJvbGUiOiJhbm9uIiwiaWF0IjoxNzg2NjI2NDI0LCJleHAiOjIxMDIyMDI0MjR9._fEIbHzyHtIGboT0Q6zAL2vMGXquQWj9I92yfmymF6Y";
+            const sageAnonKey = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InRlbHd5a2Jybm5xcXNiYmhtYnVtIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODY2MjY0MjQsImV4cCI6MjEwMjIwMjQyNH0._fEIbHzyHtIGboT0Q6zAL2vMGXquQWj9I92yfmymF6Y";
             const sageResponse = await fetch("https://telwykbrnnqqsbbhmbum.supabase.co/functions/v1/sage-chat", {
                 method: "POST",
                 headers: {
