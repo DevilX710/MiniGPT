@@ -763,3 +763,115 @@ console.log("MiniGPT initialized successfully!");
         glow.classList.remove("is-visible");
     });
 })();
+
+// Neural constellation background: lightweight canvas, pauses in hidden tabs,
+// and uses fewer nodes on phones to keep older devices responsive.
+(function initNeuralConstellation() {
+    if (!window.matchMedia || !window.requestAnimationFrame) return;
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    var canvas = document.createElement("canvas");
+    canvas.id = "neural-canvas";
+    canvas.setAttribute("aria-hidden", "true");
+    document.body.insertBefore(canvas, document.body.firstChild);
+    var ctx = canvas.getContext && canvas.getContext("2d");
+    if (!ctx) {
+        canvas.parentNode.removeChild(canvas);
+        return;
+    }
+    var mobile = window.matchMedia("(max-width: 700px)").matches;
+    var points = [];
+    var width = 0;
+    var height = 0;
+    var frame = 0;
+    var running = false;
+    var pointer = { x: -1000, y: -1000 };
+    var count = mobile ? 13 : 27;
+    var linkDistance = mobile ? 105 : 145;
+
+    function resize() {
+        var ratio = Math.min(window.devicePixelRatio || 1, 1.5);
+        width = window.innerWidth;
+        height = window.innerHeight;
+        canvas.width = Math.round(width * ratio);
+        canvas.height = Math.round(height * ratio);
+        canvas.style.width = width + "px";
+        canvas.style.height = height + "px";
+        ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
+        points = [];
+        for (var i = 0; i < count; i++) {
+            points.push({
+                x: Math.random() * width,
+                y: Math.random() * height,
+                vx: (Math.random() - .5) * (mobile ? .22 : .34),
+                vy: (Math.random() - .5) * (mobile ? .22 : .34),
+                r: Math.random() * 1.3 + .7
+            });
+        }
+    }
+    function draw() {
+        if (!running) return;
+        ctx.clearRect(0, 0, width, height);
+        for (var i = 0; i < points.length; i++) {
+            var p = points[i];
+            p.x += p.vx;
+            p.y += p.vy;
+            if (p.x < -8 || p.x > width + 8) p.vx *= -1;
+            if (p.y < -8 || p.y > height + 8) p.vy *= -1;
+            if (!mobile) {
+                var dxp = p.x - pointer.x;
+                var dyp = p.y - pointer.y;
+                var distanceToPointer = Math.sqrt(dxp * dxp + dyp * dyp);
+                if (distanceToPointer < 125 && distanceToPointer > 0) {
+                    p.x += dxp / distanceToPointer * .28;
+                    p.y += dyp / distanceToPointer * .28;
+                }
+            }
+            for (var j = i + 1; j < points.length; j++) {
+                var q = points[j];
+                var dx = p.x - q.x;
+                var dy = p.y - q.y;
+                var distance = Math.sqrt(dx * dx + dy * dy);
+                if (distance < linkDistance) {
+                    var alpha = (1 - distance / linkDistance) * (mobile ? .16 : .23);
+                    ctx.strokeStyle = "rgba(190,105,128," + alpha + ")";
+                    ctx.lineWidth = .7;
+                    ctx.beginPath();
+                    ctx.moveTo(p.x, p.y);
+                    ctx.lineTo(q.x, q.y);
+                    ctx.stroke();
+                }
+            }
+            ctx.beginPath();
+            ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+            ctx.fillStyle = "rgba(224,160,177," + (mobile ? .38 : .56) + ")";
+            ctx.fill();
+        }
+        frame = window.requestAnimationFrame(draw);
+    }
+    function start() {
+        if (running || document.hidden) return;
+        running = true;
+        frame = window.requestAnimationFrame(draw);
+    }
+    function stop() {
+        running = false;
+        if (frame) window.cancelAnimationFrame(frame);
+    }
+    window.addEventListener("resize", resize, { passive: true });
+    if (!mobile) {
+        document.addEventListener("pointermove", function(event) {
+            pointer.x = event.clientX;
+            pointer.y = event.clientY;
+        }, { passive: true });
+        document.addEventListener("pointerleave", function() {
+            pointer.x = -1000;
+            pointer.y = -1000;
+        });
+    }
+    document.addEventListener("visibilitychange", function() {
+        if (document.hidden) stop();
+        else start();
+    });
+    resize();
+    start();
+})();
