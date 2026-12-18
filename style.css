@@ -644,3 +644,25 @@ body:after { animation:miniGptGlowDrift 16s ease-in-out infinite reverse; }
     transition:none!important;
   }
 }
+
+/* Ambient pointer spotlight — desktop-only, no layout or touch impact */
+#mini-pointer-glow {
+  position:fixed;
+  left:0; top:0;
+  width:320px; height:320px;
+  margin:-160px 0 0 -160px;
+  border-radius:50%;
+  pointer-events:none;
+  z-index:2;
+  opacity:0;
+  background:radial-gradient(circle,rgba(184,91,115,.105) 0%,rgba(143,48,75,.045) 38%,transparent 72%);
+  transform:translate3d(-1000px,-1000px,0);
+  transition:opacity .35s ease;
+  will-change:transform;
+}
+@media(hover:hover) and (pointer:fine) {
+  #mini-pointer-glow.is-visible { opacity:1; }
+}
+@media(max-width:700px), (prefers-reduced-motion:reduce) {
+  #mini-pointer-glow { display:none!important; }
+}
