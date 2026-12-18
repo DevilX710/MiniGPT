@@ -428,8 +428,9 @@ async function sendMessage(text) {
             var sourceLines = data.sources.slice(0, 8).map(function(source) {
                 if (!source || typeof source.url !== "string" || (source.url.indexOf("https://") !== 0 && source.url.indexOf("http://") !== 0)) return "";
                 var title = typeof source.title === "string" && source.title.trim() ? source.title.trim() : source.url;
-                title = title.replace(/[\\[\\]\\n\\r]/g, " ").slice(0, 180);
-                return "- [" + title + "](" + source.url + ")";
+                title = title.split("[").join("(").split("]").join(")").split("\n").join(" ").split("\r").join(" ").slice(0, 180);
+                var safeUrl = source.url.split(")").join("%29").split(" ").join("%20");
+                return "- [" + title + "](" + safeUrl + ")";
             }).filter(Boolean);
             if (sourceLines.length) finalReply += "\n\n**Sources**\n" + sourceLines.join("\n");
         }
