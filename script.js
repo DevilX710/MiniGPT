@@ -509,17 +509,14 @@ if (studyModeBtn) {
 }
 attachImageBtn.addEventListener("click", function() { imageInput.click(); });
 removeImageBtn.addEventListener("click", clearSelectedImage);
-imageInput.addEventListener("change", function() {
-    var file = imageInput.files && imageInput.files[0];
+function processImageFile(file) {
     if (!file) return;
     if (!file.type || file.type.indexOf("image/") !== 0) {
-        alert("Please choose an image file.");
-        imageInput.value = "";
+        window.alert("Please choose an image file.");
         return;
     }
     if (file.size > 10 * 1024 * 1024) {
-        alert("Please choose an image smaller than 10 MB.");
-        imageInput.value = "";
+        window.alert("Please choose an image smaller than 10 MB.");
         return;
     }
     var reader = new FileReader();
@@ -538,13 +535,73 @@ imageInput.addEventListener("change", function() {
             selectedImage = canvas.toDataURL("image/jpeg", 0.78);
             imagePreviewImg.src = selectedImage;
             imagePreview.hidden = false;
+            attachImageBtn.disabled = false;
         };
-        source.onerror = function() { alert("This image could not be opened. Try another photo."); };
+        source.onerror = function() { window.alert("This image could not be opened. Try another photo."); };
         source.src = reader.result;
     };
-    reader.onerror = function() { alert("Could not read this image. Please try again."); };
+    reader.onerror = function() { window.alert("Could not read this image. Please try again."); };
     reader.readAsDataURL(file);
+}
+
+imageInput.addEventListener("change", function() {
+    processImageFile(imageInput.files && imageInput.files[0]);
 });
+
+messageInput.addEventListener("paste", function(event) {
+    var clipboard = event.clipboardData;
+    if (!clipboard) return;
+    var imageFile = null;
+    if (clipboard.items) {
+        for (var i = 0; i < clipboard.items.length; i++) {
+            var item = clipboard.items[i];
+            if (item && item.type && item.type.indexOf("image/") === 0) {
+                imageFile = item.getAsFile();
+                if (imageFile) break;
+            }
+        }
+    }
+    if (!imageFile && clipboard.files) {
+        for (var j = 0; j < clipboard.files.length; j++) {
+            if (clipboard.files[j].type && clipboard.files[j].type.indexOf("image/") === 0) {
+                imageFile = clipboard.files[j];
+                break;
+            }
+        }
+    }
+    if (imageFile) {
+        event.preventDefault();
+        processImageFile(imageFile);
+    }
+});
+
+var composerShell = document.querySelector(".composer-shell");
+if (composerShell) {
+    ["dragenter", "dragover"].forEach(function(type) {
+        composerShell.addEventListener(type, function(event) {
+            event.preventDefault();
+            event.stopPropagation();
+            composerShell.classList.add("drag-over");
+        });
+    });
+    ["dragleave", "drop"].forEach(function(type) {
+        composerShell.addEventListener(type, function(event) {
+            event.preventDefault();
+            event.stopPropagation();
+            composerShell.classList.remove("drag-over");
+        });
+    });
+    composerShell.addEventListener("drop", function(event) {
+        var files = event.dataTransfer && event.dataTransfer.files;
+        if (!files || !files.length) return;
+        for (var i = 0; i < files.length; i++) {
+            if (files[i].type && files[i].type.indexOf("image/") === 0) {
+                processImageFile(files[i]);
+                break;
+            }
+        }
+    });
+}
 messageInput.addEventListener("keydown", function(event) {
     if (event.key === "Enter" && !event.shiftKey) {
         event.preventDefault();
