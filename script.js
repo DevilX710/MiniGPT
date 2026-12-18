@@ -733,3 +733,33 @@ if (memoryForm) memoryForm.addEventListener("submit", function(event) {
 });
 renderHistory();
 console.log("MiniGPT initialized successfully!");
+
+// Subtle ambient spotlight that follows a mouse on desktop.
+// Disabled on touch devices and when reduced motion is requested.
+(function initAmbientPointerGlow() {
+    if (!window.matchMedia) return;
+    var finePointer = window.matchMedia("(hover: hover) and (pointer: fine)");
+    var reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
+    if (!finePointer.matches || reducedMotion.matches) return;
+    var glow = document.createElement("div");
+    glow.id = "mini-pointer-glow";
+    glow.setAttribute("aria-hidden", "true");
+    document.body.appendChild(glow);
+    var framePending = false;
+    var latestX = 0;
+    var latestY = 0;
+    document.addEventListener("pointermove", function(event) {
+        latestX = event.clientX;
+        latestY = event.clientY;
+        if (framePending) return;
+        framePending = true;
+        window.requestAnimationFrame(function() {
+            glow.style.transform = "translate3d(" + latestX + "px," + latestY + "px,0)";
+            glow.classList.add("is-visible");
+            framePending = false;
+        });
+    }, { passive: true });
+    document.addEventListener("pointerleave", function() {
+        glow.classList.remove("is-visible");
+    });
+})();
