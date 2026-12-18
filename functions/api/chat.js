@@ -15,11 +15,14 @@ function shouldUseSage(messages) {
         return message && message.role === "user" && Array.isArray(message.content) &&
             message.content.some(function (part) { return part && part.type === "image_url"; });
     });
-    const hasStudyImageIntent = Array.isArray(latest.content) &&
-        latest.content.some(function (part) { return part && part.type === "image_url"; }) &&
-        /\b(solve|answer|explain|read|transcribe|question|homework|assignment)\b/i.test(value);
+    const latestHasImage = Array.isArray(latest.content) &&
+        latest.content.some(function (part) { return part && part.type === "image_url"; });
+    const hasStudyImageIntent = latestHasImage &&
+        (/\b(solve|answer|explain|read|transcribe|question|homework|assignment)\b/i.test(value) ||
+         /সমাধান|উত্তর|ব্যাখ্যা|প্রশ্ন|পড়ে দাও|পড়ে দাও|লিখে দাও|বুঝিয়ে দাও|বুঝিয়ে দাও/.test(value));
     const imageStudyFollowup = hasImageInConversation &&
-        /\b(solve|answer|explain|finish|complete|do it|try it|try this|this time|these|them|the questions|the problems)\b/i.test(value);
+        (/\b(solve|answer|explain|finish|complete|do it|try it|try this|this time|these|them|the questions|the problems)\b/i.test(value) ||
+         /এটা|এটির|এটার|এইটা|এই ছব|ছবিটা|প্রশ্নটা|এগুলোর|এগুলো|সমাধান|উত্তর|ব্যাখ্যা|বুঝিয়ে|বুঝিয়ে|করে দাও|লিখে দাও/.test(value));
     return explicitStudy || subjectTerms || homeworkIntent || banglaStudyIntent || hasStudyImageIntent || imageStudyFollowup;
 }
 
