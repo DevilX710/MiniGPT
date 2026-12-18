@@ -292,18 +292,6 @@ body.account-open{overflow:hidden}
 }
 
 
-/* Optional live web search toggle */
-.web-search-btn{
-    flex:0 0 auto;min-height:34px;padding:0 10px;border:1px solid rgba(255,255,255,.12);
-    border-radius:10px;background:#171316;color:#c9a0ad;font:inherit;font-size:11px;
-    font-weight:700;letter-spacing:.04em;cursor:pointer
-}
-.web-search-btn.active{
-    color:#fff;background:#3b2630;border-color:#B56A78;
-    box-shadow:0 0 0 2px rgba(181,106,120,.12)
-}
-
-
 /* AI memory manager */
 .memory-open-btn{width:100%;margin:9px 0 13px;padding:11px 12px;border:1px solid rgba(181,106,120,.22);border-radius:10px;background:rgba(143,48,75,.09);color:#D9A0AC;text-align:left;font-size:11px;font-weight:650}
 .memory-open-btn:hover{background:rgba(143,48,75,.17)}
