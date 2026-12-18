@@ -17,9 +17,9 @@ function shouldUseSage(messages) {
     });
     const hasStudyImageIntent = Array.isArray(latest.content) &&
         latest.content.some(function (part) { return part && part.type === "image_url"; }) &&
-        /\\b(solve|answer|explain|read|transcribe|question|homework|assignment)\\b/i.test(value);
+        /\b(solve|answer|explain|read|transcribe|question|homework|assignment)\b/i.test(value);
     const imageStudyFollowup = hasImageInConversation &&
-        /\\b(solve|answer|explain|finish|complete|do it|try it|try this|this time|these|them|the questions|the problems)\\b/i.test(value);
+        /\b(solve|answer|explain|finish|complete|do it|try it|try this|this time|these|them|the questions|the problems)\b/i.test(value);
     return explicitStudy || subjectTerms || homeworkIntent || banglaStudyIntent || hasStudyImageIntent || imageStudyFollowup;
 }
 
@@ -141,6 +141,7 @@ export async function onRequestPost(context) {
                 const visionModels = ["openrouter/free", "nvidia/nemotron-3.5-super-vl:free", "nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free", "google/gemma-4-31b-it:free"];
                 let visionData = null;
                 let lastVisionError = "";
+                const visionAttempts = [];
                 const imageParts = imageUser.content.filter(function (part) {
                     return part && part.type === "image_url" && part.image_url && typeof part.image_url.url === "string";
                 });
@@ -178,8 +179,17 @@ export async function onRequestPost(context) {
                             })
                         });
                         if (!visionResponse.ok) {
-                            lastVisionError = (await visionResponse.text()).slice(0, 500);
-                            console.error("Study image model failed:", visionModel, visionResponse.status, lastVisionError);
+                            const providerBody = (await visionResponse.text()).slice(0, 1200);
+                            lastVisionError = providerBody;
+                            let providerMessage = "Provider request failed";
+                            try {
+                                const providerJson = JSON.parse(providerBody);
+                                providerMessage = providerJson.error && (providerJson.error.message || providerJson.error.code)
+                                    ? String(providerJson.error.message || providerJson.error.code).slice(0, 220)
+                                    : providerMessage;
+                            } catch (_) {}
+                            visionAttempts.push({ model: visionModel, status: visionResponse.status, error: providerMessage });
+                            console.error("Study image model failed:", visionModel, visionResponse.status, providerBody);
                             continue;
                         }
                         const candidateData = await visionResponse.json();
@@ -202,6 +212,7 @@ export async function onRequestPost(context) {
                             break;
                         }
                         lastVisionError = "Empty text response";
+                        visionAttempts.push({ model: visionModel, status: visionResponse.status, error: "Empty text response" });
                         console.error("Vision model returned empty text:", JSON.stringify({
                             model: candidateData.model || visionModel,
                             finish_reason: candidateData.choices && candidateData.choices[0] && candidateData.choices[0].finish_reason,
@@ -209,11 +220,15 @@ export async function onRequestPost(context) {
                         }));
                     } catch (visionError) {
                         lastVisionError = visionError && visionError.message ? visionError.message : "Unknown error";
+                        visionAttempts.push({ model: visionModel, error: String(lastVisionError).slice(0, 220) });
                         console.error("Study image model exception:", visionModel, lastVisionError);
                     }
                 }
                 if (!visionData || !extractedText.trim()) {
-                    return Response.json({ error: "The image reader could not extract text. Please try a closer crop or type the question. The image was received." }, { status: 502 });
+                    return Response.json({
+                        error: "The image reader could not extract text. Please try a closer crop or type the question. The image was received.",
+                        diagnostics: visionAttempts
+                    }, { status: 502 });
                 }
             }
 
