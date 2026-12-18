@@ -93,6 +93,8 @@ button{-webkit-appearance:none;appearance:none;cursor:pointer}
 .send-btn:hover{background:linear-gradient(140deg,#D9A0AC,#A84660);transform:translateY(-1px)}
 .send-btn:active{transform:scale(.96)}
 .send-btn:disabled{opacity:.48;cursor:default;transform:none}
+.send-btn.is-stop{background:linear-gradient(140deg,#D99AA8,#8F304B);box-shadow:0 0 0 3px rgba(217,154,168,.12),0 4px 18px rgba(143,48,75,.38)}
+.send-btn.is-stop svg{fill:currentColor;stroke:none}
 .disclaimer{margin:10px auto 0;color:#6e6b76;text-align:center;font-size:10px;line-height:1.45}
 .disclaimer span{color:#C88796;margin-right:3px}
 button:focus{outline:none}
