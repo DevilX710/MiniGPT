@@ -130,66 +130,88 @@ export async function onRequestPost(context) {
 
             let extractedText = "";
             if (imageUser) {
-                const sageAnonKey = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InRlbHd5a2Jybm5xcXNiYmhtYnVtIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODY2MjY0MjQsImV4cCI6MjEwMjIwMjQyNH0._fEIbHzyHtIGboT0Q6zAL2vMGXquQWj9I92yfmymF6Y";
+                const sageAnonKey = context.env.SUPABASE_ANON_KEY;
+                if (!sageAnonKey) {
+                    return Response.json({ error: "SAGE database connection is not configured." }, { status: 500 });
+                }
                 // Do not use openrouter/free for OCR: it may select a text-only model.
                 // These pinned free models explicitly support image input and multilingual OCR.
                 const visionModels = ["google/gemma-4-31b-it:free", "nvidia/nemotron-3.5-super-vl:free"];
                 let visionData = null;
                 let lastVisionError = "";
-                for (const visionModel of visionModels) {
-                    const visionResponse = await fetch("https://openrouter.ai/api/v1/chat/completions", {
-                        method: "POST",
-                        headers: {
-                            "Authorization": "Bearer " + apiKey,
-                            "Content-Type": "application/json",
-                            "HTTP-Referer": "https://minigpt.pages.dev",
-                            "X-Title": "MiniGPT SAGE Study"
+                const imageParts = imageUser.content.filter(function (part) {
+                    return part && part.type === "image_url" && part.image_url && typeof part.image_url.url === "string";
+                });
+                const visionUserMessage = {
+                    role: "user",
+                    content: [
+                        {
+                            type: "text",
+                            text: "Transcribe all visible Bengali (বাংলা) and English text, numbers, units, equations and question labels exactly. Bengali is not Malayalam. Do not solve. Never guess; mark unreadable parts [অস্পষ্ট]."
                         },
-                        body: JSON.stringify({
-                            model: visionModel,
-                            messages: [
-                                {
-                                    role: "system",
-                                    content: "Carefully inspect this assignment image. Transcribe only clearly visible text, Bengali handwriting, English, numbers, units, table headings and question labels. Prioritize Bengali (বাংলা) and English. Bengali is not Malayalam. Never guess or invent words, measurements, dates, formulas or row associations. Mark unreadable portions [অস্পষ্ট/unclear]. Preserve original script and exact values. Briefly describe the image. Do not solve it."
-                                },
-                                imageUser
-                            ],
-                            max_tokens: 2500,
-                            temperature: 0.1
-                        })
-                    });
-                    if (visionResponse.ok) {
-                        visionData = await visionResponse.json();
-                        break;
+                        ...imageParts
+                    ]
+                };
+                for (const visionModel of visionModels) {
+                    try {
+                        const visionResponse = await fetch("https://openrouter.ai/api/v1/chat/completions", {
+                            method: "POST",
+                            headers: {
+                                "Authorization": "Bearer " + apiKey,
+                                "Content-Type": "application/json",
+                                "HTTP-Referer": "https://minigpt.pages.dev",
+                                "X-Title": "MiniGPT SAGE Study"
+                            },
+                            body: JSON.stringify({
+                                model: visionModel,
+                                messages: [
+                                    {
+                                        role: "system",
+                                        content: "You are a precise OCR assistant. Read the supplied image itself. Output only a faithful transcription. Preserve Bengali script, English, digits, units and numbering. Do not infer missing content."
+                                    },
+                                    visionUserMessage
+                                ],
+                                max_tokens: 3500,
+                                temperature: 0
+                            })
+                        });
+                        if (!visionResponse.ok) {
+                            lastVisionError = (await visionResponse.text()).slice(0, 500);
+                            console.error("Study image model failed:", visionModel, visionResponse.status, lastVisionError);
+                            continue;
+                        }
+                        const candidateData = await visionResponse.json();
+                        const candidateMessage = candidateData.choices && candidateData.choices[0] && candidateData.choices[0].message
+                            ? candidateData.choices[0].message : {};
+                        const candidateContent = candidateMessage.content;
+                        const candidateText = typeof candidateContent === "string"
+                            ? candidateContent
+                            : Array.isArray(candidateContent)
+                                ? candidateContent.map(function (part) {
+                                    if (typeof part === "string") return part;
+                                    if (part && typeof part.text === "string") return part.text;
+                                    if (part && typeof part.content === "string") return part.content;
+                                    return "";
+                                }).filter(Boolean).join("\\n")
+                                : "";
+                        if (candidateText.trim()) {
+                            visionData = candidateData;
+                            extractedText = candidateText;
+                            break;
+                        }
+                        lastVisionError = "Empty text response";
+                        console.error("Vision model returned empty text:", JSON.stringify({
+                            model: candidateData.model || visionModel,
+                            finish_reason: candidateData.choices && candidateData.choices[0] && candidateData.choices[0].finish_reason,
+                            usage: candidateData.usage || null
+                        }));
+                    } catch (visionError) {
+                        lastVisionError = visionError && visionError.message ? visionError.message : "Unknown error";
+                        console.error("Study image model exception:", visionModel, lastVisionError);
                     }
-                    lastVisionError = (await visionResponse.text()).slice(0, 500);
-                    console.error("Study image model failed:", visionModel, visionResponse.status, lastVisionError);
                 }
-                if (!visionData) {
-                    return Response.json({ error: "The image reader is temporarily unavailable. Please try again in a moment." }, { status: 502 });
-                }
-                const visionMessage = visionData.choices && visionData.choices[0] && visionData.choices[0].message
-                    ? visionData.choices[0].message : {};
-                const visionContent = visionMessage.content;
-                extractedText = typeof visionContent === "string"
-                    ? visionContent
-                    : Array.isArray(visionContent)
-                        ? visionContent.map(function (part) {
-                            if (typeof part === "string") return part;
-                            if (part && typeof part.text === "string") return part.text;
-                            return "";
-                        }).filter(Boolean).join("\n")
-                        : "";
-                if (!extractedText.trim() && typeof visionMessage.refusal === "string") {
-                    extractedText = visionMessage.refusal;
-                }
-                if (!extractedText.trim()) {
-                    console.error("Vision model returned no readable text:", JSON.stringify({
-                        model: visionData.model || "unknown",
-                        finish_reason: visionData.choices && visionData.choices[0] && visionData.choices[0].finish_reason,
-                        usage: visionData.usage || null
-                    }));
-                    return Response.json({ error: "The image model returned no readable text. Try again or send a closer crop." }, { status: 502 });
+                if (!visionData || !extractedText.trim()) {
+                    return Response.json({ error: "The image reader could not extract text. Please try a closer crop or type the question. The image was received." }, { status: 502 });
                 }
             }
 
@@ -202,7 +224,10 @@ export async function onRequestPost(context) {
                 : "STUDENT REQUEST:\n" + originalQuestion +
                     "\n\nAnswer as a Bangladesh SSC tutor. Use relevant textbook knowledge where possible. Explain in simple Bangla if the student uses Bangla; otherwise use English. Show calculations step by step.";
 
-            const sageAnonKey = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InRlbHd5a2Jybm5xcXNiYmhtYnVtIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODY2MjY0MjQsImV4cCI6MjEwMjIwMjQyNH0._fEIbHzyHtIGboT0Q6zAL2vMGXquQWj9I92yfmymF6Y";
+            const sageAnonKey = context.env.SUPABASE_ANON_KEY;
+                if (!sageAnonKey) {
+                    return Response.json({ error: "SAGE database connection is not configured." }, { status: 500 });
+                }
             const sageResponse = await fetch("https://telwykbrnnqqsbbhmbum.supabase.co/functions/v1/sage-chat", {
                 method: "POST",
                 headers: {
