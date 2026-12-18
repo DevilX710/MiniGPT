@@ -29,6 +29,7 @@ var selectedImage = null;
 
 var conversation = [];
 var isLoading = false;
+var activeChatController = null;
 var STORAGE_KEY = "minigpt_chats";
 var currentChatId = Date.now().toString();
 var currentChatFolderId = null;
@@ -300,7 +301,7 @@ function speakText(value, button) {
     window.speechSynthesis.cancel();
     if (activeSpeechButton) activeSpeechButton.textContent = "Read aloud";
     var utterance = new SpeechSynthesisUtterance(value);
-    utterance.lang = /[\\u0980-\\u09FF]/.test(value) ? "bn-BD" : "en-US";
+    utterance.lang = /[\u0980-\u09FF]/.test(value) ? "bn-BD" : "en-US";
     utterance.rate = 1;
     activeSpeechButton = button;
     button.textContent = "Stop";
@@ -395,8 +396,14 @@ function hideTyping() {
 }
 function setLoading(state) {
     isLoading = state;
-    sendBtn.disabled = state;
-    sendBtn.innerHTML = state ? "…" : '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V5M6 11l6-6 6 6"/></svg>';
+    var canStop = state && !!activeChatController;
+    sendBtn.disabled = state && !canStop;
+    sendBtn.classList.toggle("is-stop", canStop);
+    sendBtn.setAttribute("aria-label", canStop ? "Stop generating" : "Send message");
+    sendBtn.setAttribute("title", canStop ? "Stop generating" : "Send message");
+    sendBtn.innerHTML = canStop
+        ? '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="7" y="7" width="10" height="10" rx="2"/></svg>'
+        : (state ? "…" : '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V5M6 11l6-6 6 6"/></svg>');
 }
 
 async function sendMessage(text) {
@@ -411,13 +418,15 @@ async function sendMessage(text) {
     messageInput.value = "";
     messageInput.style.height = "25px";
     saveHistory();
+    activeChatController = typeof AbortController !== "undefined" ? new AbortController() : null;
     setLoading(true);
     showTyping();
     try {
         var response = await fetch("/api/chat", {
             method: "POST",
             headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ messages: conversation, memories: loadMemories() })
+            body: JSON.stringify({ messages: conversation, memories: loadMemories() }),
+            signal: activeChatController ? activeChatController.signal : undefined
         });
         var data = await response.json();
         if (!response.ok) throw new Error(data.error || "AI request failed.");
@@ -440,6 +449,14 @@ async function sendMessage(text) {
         scrollToBottom();
     } catch (error) {
         hideTyping();
+        if (error && error.name === "AbortError") {
+            var stoppedMessage = "Generation stopped. You can send another message whenever you're ready.";
+            conversation.push({ role: "assistant", content: stoppedMessage });
+            createMessage("assistant", stoppedMessage);
+            saveHistory();
+            scrollToBottom();
+            return;
+        }
         var errorBubble = createMessage("assistant", "Sorry! Something went wrong.\n\n" + error.message);
         var retryActions = document.createElement("div");
         retryActions.className = "message-actions";
@@ -470,6 +487,7 @@ async function sendMessage(text) {
         saveHistory();
         scrollToBottom();
     } finally {
+        activeChatController = null;
         setLoading(false);
     }
 }
@@ -512,7 +530,13 @@ function loadChat(chatId) {
     renderHistory();
 }
 
-sendBtn.addEventListener("click", function() { sendMessage(messageInput.value); });
+sendBtn.addEventListener("click", function() {
+    if (isLoading) {
+        if (activeChatController) activeChatController.abort();
+        return;
+    }
+    sendMessage(messageInput.value);
+});
 
 function clearSelectedImage() {
     selectedImage = null;
