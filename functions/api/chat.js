@@ -138,7 +138,7 @@ export async function onRequestPost(context) {
             if (imageUser) {
                 // Try OpenRouter's multimodal-aware free router first; it filters for image-capable models.
                 // Keep pinned vision models as fallbacks in case the router is rate-limited.
-                const visionModels = ["openrouter/free", "nvidia/nemotron-3.5-super-vl:free", "google/gemma-4-31b-it:free"];
+                const visionModels = ["openrouter/free", "nvidia/nemotron-3.5-super-vl:free", "nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free", "google/gemma-4-31b-it:free"];
                 let visionData = null;
                 let lastVisionError = "";
                 const imageParts = imageUser.content.filter(function (part) {
