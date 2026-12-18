@@ -1158,3 +1158,41 @@ body,.app-container{background:#080708}
   .topbar{background:#090709}
   .input-box{background:linear-gradient(145deg,#171014,#100c0f)}
 }
+
+
+/* Compact contextual actions beneath assistant answers */
+.quick-ai-actions{
+  display:flex;
+  flex-wrap:wrap;
+  align-items:center;
+  gap:6px;
+  margin:7px 0 2px 2px;
+}
+.quick-ai-action{
+  min-height:30px;
+  padding:5px 10px;
+  border:1px solid rgba(143,48,75,.25);
+  border-radius:9px;
+  background:#140d11;
+  color:#cda0ae;
+  font:600 11px/1.2 inherit;
+  cursor:pointer;
+  touch-action:manipulation;
+  transition:background .16s ease,border-color .16s ease,color .16s ease;
+}
+.quick-ai-action:hover,.quick-ai-action:active{
+  background:#26121b;
+  border-color:rgba(190,91,122,.55);
+  color:#f0d5de;
+}
+.quick-ai-action:focus-visible{
+  outline:2px solid rgba(190,91,122,.75);
+  outline-offset:2px;
+}
+@media(max-width:700px){
+  .quick-ai-actions{gap:5px;margin-top:6px}
+  .quick-ai-action{min-height:36px;padding:7px 10px;font-size:11px}
+}
+@media(prefers-reduced-motion:reduce){
+  .quick-ai-action{transition:none}
+}
