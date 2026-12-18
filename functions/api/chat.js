@@ -136,9 +136,9 @@ export async function onRequestPost(context) {
 
             let extractedText = "";
             if (imageUser) {
-                // Do not use openrouter/free for OCR: it may select a text-only model.
-                // These pinned free models explicitly support image input and multilingual OCR.
-                const visionModels = ["google/gemma-4-31b-it:free", "nvidia/nemotron-3.5-super-vl:free"];
+                // Try OpenRouter's multimodal-aware free router first; it filters for image-capable models.
+                // Keep pinned vision models as fallbacks in case the router is rate-limited.
+                const visionModels = ["openrouter/free", "nvidia/nemotron-3.5-super-vl:free", "google/gemma-4-31b-it:free"];
                 let visionData = null;
                 let lastVisionError = "";
                 const imageParts = imageUser.content.filter(function (part) {
