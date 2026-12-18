@@ -26,7 +26,6 @@ var imagePreview = document.getElementById("imagePreview");
 var imagePreviewImg = document.getElementById("imagePreviewImg");
 var removeImageBtn = document.getElementById("removeImageBtn");
 var selectedImage = null;
-var studyModeEnabled = false;
 
 var conversation = [];
 var isLoading = false;
@@ -418,7 +417,7 @@ async function sendMessage(text) {
         var response = await fetch("/api/chat", {
             method: "POST",
             headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ messages: conversation, studyMode: studyModeEnabled, memories: loadMemories() })
+            body: JSON.stringify({ messages: conversation, memories: loadMemories() })
         });
         var data = await response.json();
         if (!response.ok) throw new Error(data.error || "AI request failed.");
@@ -497,16 +496,6 @@ function clearSelectedImage() {
     attachImageBtn.disabled = false;
 }
 
-var studyModeBtn = document.getElementById("studyModeBtn");
-if (studyModeBtn) {
-    studyModeBtn.addEventListener("click", function() {
-        studyModeEnabled = !studyModeEnabled;
-        studyModeBtn.classList.toggle("active", studyModeEnabled);
-        studyModeBtn.setAttribute("aria-pressed", studyModeEnabled ? "true" : "false");
-        studyModeBtn.textContent = studyModeEnabled ? "SAGE ON" : "SAGE";
-        studyModeBtn.title = studyModeEnabled ? "SAGE SSC tutor is active" : "Use SAGE SSC tutor";
-    });
-}
 attachImageBtn.addEventListener("click", function() { imageInput.click(); });
 removeImageBtn.addEventListener("click", clearSelectedImage);
 function processImageFile(file) {
