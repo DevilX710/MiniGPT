@@ -874,3 +874,47 @@ body:after { animation:miniGptGlowDrift 16s ease-in-out infinite reverse; }
         flex-basis:42px;
     }
 }
+
+
+/* Clear keyboard focus and recovery actions */
+button:focus,
+a:focus,
+textarea:focus,
+input:focus {
+    outline:2px solid rgba(217,154,168,.72);
+    outline-offset:3px;
+}
+button:focus:not(:focus-visible),
+a:focus:not(:focus-visible) {
+    outline:none;
+}
+.retry-message-btn {
+    min-height:38px;
+    margin-top:4px;
+    padding:8px 13px;
+    border:1px solid rgba(217,154,168,.35);
+    border-radius:10px;
+    background:rgba(143,48,75,.16);
+    color:#F0C6D0;
+    font-size:13px;
+    font-weight:650;
+    cursor:pointer;
+    touch-action:manipulation;
+}
+.retry-message-btn:hover,
+.retry-message-btn:active {
+    background:rgba(143,48,75,.30);
+    border-color:rgba(217,154,168,.65);
+}
+.message-actions button {
+    min-height:36px;
+    padding:7px 11px;
+    touch-action:manipulation;
+}
+@media(max-width:700px) {
+    .retry-message-btn {
+        min-height:42px;
+        padding:10px 15px;
+        font-size:14px;
+    }
+}
