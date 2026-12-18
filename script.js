@@ -496,7 +496,8 @@ function clearSelectedImage() {
     attachImageBtn.disabled = false;
 }
 
-attachImageBtn.addEventListener("click", function() { imageInput.click(); });
+// The photo control is a real label connected to the file input.
+ // Native label activation is more reliable than a scripted file-input click on older iOS Safari.
 removeImageBtn.addEventListener("click", clearSelectedImage);
 function processImageFile(file) {
     if (!file) return;
