@@ -20,7 +20,6 @@ var memoryInput = document.getElementById("memoryInput");
 var memoryList = document.getElementById("memoryList");
 var voiceBtn = document.getElementById("voiceBtn");
 var audioInput = document.getElementById("audioInput");
-var personalitySelect = document.getElementById("personalitySelect");
 var imageInput = document.getElementById("imageInput");
 var attachImageBtn = document.getElementById("attachImageBtn");
 var imagePreview = document.getElementById("imagePreview");
@@ -35,7 +34,6 @@ var isLoading = false;
 var STORAGE_KEY = "minigpt_chats";
 var currentChatId = Date.now().toString();
 var currentChatFolderId = null;
-var currentChatPersonality = "normal";
 var activeFolderId = null;
 
 function folderStorageKey() { return STORAGE_KEY + "_folders"; }
@@ -183,7 +181,6 @@ function saveHistory() {
         title: firstUserMessage ? getMessageText(firstUserMessage.content).slice(0, 42) : "New conversation",
         messages: conversation,
         folderId: currentChatFolderId,
-        personality: currentChatPersonality,
         updated: Date.now()
     };
     if (existing >= 0) chats[existing] = chatData;
@@ -421,7 +418,7 @@ async function sendMessage(text) {
         var response = await fetch("/api/chat", {
             method: "POST",
             headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ messages: conversation, studyMode: studyModeEnabled, webSearch: webSearchEnabled, memories: loadMemories(), personality: currentChatPersonality })
+            body: JSON.stringify({ messages: conversation, studyMode: studyModeEnabled, webSearch: webSearchEnabled, memories: loadMemories() })
         });
         var data = await response.json();
         if (!response.ok) throw new Error(data.error || "AI request failed.");
@@ -447,7 +444,6 @@ function startNewChat() {
     conversation = [];
     currentChatId = Date.now().toString() + Math.random().toString(36).slice(2, 6);
     currentChatFolderId = activeFolderId;
-    currentChatPersonality = personalitySelect ? personalitySelect.value : "normal";
     messagesContainer.innerHTML = "";
     welcome.style.display = "block";
     messageInput.value = "";
@@ -466,8 +462,6 @@ function loadChat(chatId) {
     if (!selected) return;
     currentChatId = selected.id;
     currentChatFolderId = selected.folderId || null;
-    currentChatPersonality = selected.personality || "normal";
-    if (personalitySelect) personalitySelect.value = currentChatPersonality;
     conversation = selected.messages || [];
     messagesContainer.innerHTML = "";
     if (!conversation.length) {
@@ -588,10 +582,6 @@ document.querySelectorAll(".suggestion").forEach(function(button) {
     });
 });
 
-if (personalitySelect) personalitySelect.addEventListener("change", function() {
-    currentChatPersonality = personalitySelect.value;
-    saveHistory();
-});
 if (createFolderBtn) createFolderBtn.addEventListener("click", createFolder);
 if (memoryOpenBtn) memoryOpenBtn.addEventListener("click", openMemoryManager);
 if (memoryClose) memoryClose.addEventListener("click", closeMemoryManager);
