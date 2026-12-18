@@ -683,3 +683,110 @@ body:after { animation:miniGptGlowDrift 16s ease-in-out infinite reverse; }
 @media(prefers-reduced-motion:reduce) {
   #neural-canvas { display:none!important; }
 }
+
+/* MiniGPT AI core — layered CSS 3D orb, designed without WebGL */
+.ai-core-stage {
+    perspective:700px;
+    overflow:visible;
+    border-color:rgba(184,91,115,.34);
+    background:radial-gradient(ellipse at 50% 45%,rgba(143,48,75,.22),rgba(23,17,20,.12) 68%,transparent 100%);
+    box-shadow:0 12px 55px rgba(0,0,0,.24),0 0 38px rgba(143,48,75,.12),inset 0 0 25px rgba(184,91,115,.08);
+}
+.ai-core-stage:after {
+    content:"";
+    position:absolute;
+    width:112px;height:112px;
+    border-radius:50%;
+    border:1px solid rgba(217,154,168,.12);
+    transform:rotateX(68deg) rotateZ(-24deg);
+    box-shadow:0 0 18px rgba(184,91,115,.12);
+}
+.ai-core {
+    position:relative;
+    width:78px;height:78px;
+    display:flex;align-items:center;justify-content:center;
+    transform-style:preserve-3d;
+    transition:transform .18s ease-out;
+    animation:aiCoreHover 5s ease-in-out infinite;
+}
+.ai-core-halo {
+    position:absolute;inset:5px;border-radius:50%;
+    background:radial-gradient(circle,rgba(217,154,168,.25),rgba(143,48,75,.09) 48%,transparent 72%);
+    filter:blur(5px);
+    animation:aiCorePulse 3.4s ease-in-out infinite;
+}
+.ai-core-sphere {
+    position:absolute;width:43px;height:43px;border-radius:50%;
+    display:flex;align-items:center;justify-content:center;overflow:hidden;
+    background:radial-gradient(circle at 32% 24%,#F0C6D0 0%,#C16B83 18%,#8F304B 48%,#35131F 78%,#160D12 100%);
+    border:1px solid rgba(255,225,233,.62);
+    box-shadow:0 0 13px rgba(217,154,168,.65),0 0 31px rgba(143,48,75,.48),inset -7px -8px 15px rgba(0,0,0,.45),inset 4px 4px 10px rgba(255,255,255,.24);
+    transform:translateZ(15px);
+}
+.ai-core-shine {
+    position:absolute;top:5px;left:8px;width:15px;height:8px;
+    border-radius:50%;background:rgba(255,238,243,.7);
+    filter:blur(3px);transform:rotate(-35deg);
+}
+.ai-core-symbol {
+    position:relative;color:#FFF0F4;font-size:22px;
+    text-shadow:0 0 12px rgba(255,255,255,.8),0 0 22px #E7A9B8;
+}
+.ai-core-ring {
+    position:absolute;border:1px solid rgba(225,157,176,.7);
+    border-radius:50%;transform-style:preserve-3d;
+    box-shadow:0 0 9px rgba(184,91,115,.18);
+}
+.ai-core-ring-one {
+    width:66px;height:25px;
+    transform:rotateX(68deg) rotateZ(-25deg);
+    animation:aiCoreOrbitOne 7s linear infinite;
+}
+.ai-core-ring-two {
+    width:69px;height:29px;
+    border-color:rgba(143,48,75,.9);
+    transform:rotateX(68deg) rotateZ(55deg);
+    animation:aiCoreOrbitTwo 9s linear infinite;
+}
+.ai-core-ring-three {
+    width:58px;height:58px;
+    border-color:rgba(217,154,168,.24);
+    transform:rotateY(68deg) rotateZ(20deg);
+    animation:aiCoreOrbitThree 12s linear infinite;
+}
+.ai-core-node {
+    position:absolute;width:5px;height:5px;border-radius:50%;
+    background:#F1C2CE;box-shadow:0 0 9px 2px rgba(217,154,168,.8);
+}
+.ai-core-node-one { top:7px;right:14px; }
+.ai-core-node-two { bottom:10px;left:12px;width:4px;height:4px; }
+.ai-core-node-three { top:34px;left:1px;width:3px;height:3px; }
+@keyframes aiCoreHover {
+    0%,100% { transform:translateY(0) rotateX(-4deg) rotateY(5deg); }
+    50% { transform:translateY(-3px) rotateX(5deg) rotateY(-5deg); }
+}
+@keyframes aiCorePulse {
+    0%,100% { opacity:.55;transform:scale(.88); }
+    50% { opacity:1;transform:scale(1.12); }
+}
+@keyframes aiCoreOrbitOne {
+    from { transform:rotateX(68deg) rotateZ(-25deg); }
+    to { transform:rotateX(68deg) rotateZ(335deg); }
+}
+@keyframes aiCoreOrbitTwo {
+    from { transform:rotateX(68deg) rotateZ(55deg); }
+    to { transform:rotateX(68deg) rotateZ(-305deg); }
+}
+@keyframes aiCoreOrbitThree {
+    from { transform:rotateY(68deg) rotateZ(20deg); }
+    to { transform:rotateY(68deg) rotateZ(380deg); }
+}
+@media(max-width:700px) {
+    .ai-core { animation-duration:6.5s; }
+    .ai-core-stage:after { width:102px;height:102px; }
+}
+@media(prefers-reduced-motion:reduce) {
+    .ai-core,.ai-core-halo,.ai-core-ring { animation:none!important; }
+    .ai-core { transform:none!important; }
+    .ai-core-stage:after { display:none; }
+}
