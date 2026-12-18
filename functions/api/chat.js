@@ -211,21 +211,38 @@ export async function onRequestPost(context) {
             return Response.json({ error: "The AI service could not complete this request. Please try again shortly." }, { status: 502 });
         }
 
-        const rawReply = data.choices && data.choices[0] && data.choices[0].message
-            ? data.choices[0].message.content
-            : null;
-        const reply = typeof rawReply === "string"
+        const assistantMessage = data.choices && data.choices[0] && data.choices[0].message
+            ? data.choices[0].message
+            : {};
+        const rawReply = assistantMessage.content;
+        let reply = typeof rawReply === "string"
             ? rawReply
             : (Array.isArray(rawReply)
-                ? rawReply.filter(function (part) { return part && part.type === "text"; })
+                ? rawReply.filter(function (part) { return part && (part.type === "text" || part.type === "output_text"); })
                     .map(function (part) { return part.text || ""; }).join("\n")
                 : "");
+
+        const annotations = Array.isArray(assistantMessage.annotations) ? assistantMessage.annotations : [];
+        const sources = [];
+        const seenSourceUrls = new Set();
+        for (const annotation of annotations) {
+            const citation = annotation && annotation.url_citation;
+            const url = citation && typeof citation.url === "string" ? citation.url.trim() : "";
+            if (url.indexOf("https://") !== 0 && url.indexOf("http://") !== 0) continue;
+            if (seenSourceUrls.has(url)) continue;
+            seenSourceUrls.add(url);
+            sources.push({
+                title: typeof citation.title === "string" && citation.title.trim() ? citation.title.trim().slice(0, 180) : url,
+                url: url
+            });
+            if (sources.length >= 8) break;
+        }
 
         if (!reply.trim()) {
             return Response.json({ error: "The AI returned an empty response. Please try again." }, { status: 502 });
         }
 
-        return Response.json({ reply: reply });
+        return Response.json({ reply: reply, sources: sources });
     } catch (error) {
         console.error("MiniGPT chat function error:", error && error.message ? error.message : "Unknown error");
         return Response.json({ error: "A server error occurred. Please try again." }, { status: 500 });
