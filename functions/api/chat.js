@@ -168,11 +168,28 @@ export async function onRequestPost(context) {
                 if (!visionData) {
                     return Response.json({ error: "The image reader is temporarily unavailable. Please try again in a moment." }, { status: 502 });
                 }
-                const visionContent = visionData.choices && visionData.choices[0] && visionData.choices[0].message
-                    ? visionData.choices[0].message.content : "";
-                extractedText = typeof visionContent === "string" ? visionContent : "";
+                const visionMessage = visionData.choices && visionData.choices[0] && visionData.choices[0].message
+                    ? visionData.choices[0].message : {};
+                const visionContent = visionMessage.content;
+                extractedText = typeof visionContent === "string"
+                    ? visionContent
+                    : Array.isArray(visionContent)
+                        ? visionContent.map(function (part) {
+                            if (typeof part === "string") return part;
+                            if (part && typeof part.text === "string") return part.text;
+                            return "";
+                        }).filter(Boolean).join("\n")
+                        : "";
+                if (!extractedText.trim() && typeof visionMessage.refusal === "string") {
+                    extractedText = visionMessage.refusal;
+                }
                 if (!extractedText.trim()) {
-                    return Response.json({ error: "The image reader could not read the picture. Try a clearer photo." }, { status: 502 });
+                    console.error("Vision model returned no readable text:", JSON.stringify({
+                        model: visionData.model || "unknown",
+                        finish_reason: visionData.choices && visionData.choices[0] && visionData.choices[0].finish_reason,
+                        usage: visionData.usage || null
+                    }));
+                    return Response.json({ error: "The image model returned no readable text. Try again or send a closer crop." }, { status: 502 });
                 }
             }
 
