@@ -513,16 +513,43 @@ function processImageFile(file) {
     reader.onload = function() {
         var source = new Image();
         source.onload = function() {
-            var maxSide = 1280;
+            // Preserve small printed text (especially Bangla) while staying under the API payload limit.
+            var maxSide = 1800;
             var scale = Math.min(1, maxSide / Math.max(source.width, source.height));
             var canvas = document.createElement("canvas");
             canvas.width = Math.max(1, Math.round(source.width * scale));
             canvas.height = Math.max(1, Math.round(source.height * scale));
             var context = canvas.getContext("2d");
+            if (!context) {
+                window.alert("This browser could not prepare the image. Please try another photo.");
+                return;
+            }
             context.fillStyle = "#ffffff";
             context.fillRect(0, 0, canvas.width, canvas.height);
             context.drawImage(source, 0, 0, canvas.width, canvas.height);
-            selectedImage = canvas.toDataURL("image/jpeg", 0.78);
+            var quality = 0.9;
+            selectedImage = canvas.toDataURL("image/jpeg", quality);
+            var attempts = 0;
+            while (selectedImage.length > 2400000 && attempts < 7) {
+                if (quality > 0.72) {
+                    quality -= 0.04;
+                } else {
+                    scale *= 0.88;
+                    canvas.width = Math.max(1, Math.round(source.width * scale));
+                    canvas.height = Math.max(1, Math.round(source.height * scale));
+                    context.fillStyle = "#ffffff";
+                    context.fillRect(0, 0, canvas.width, canvas.height);
+                    context.drawImage(source, 0, 0, canvas.width, canvas.height);
+                    quality = 0.84;
+                }
+                selectedImage = canvas.toDataURL("image/jpeg", quality);
+                attempts += 1;
+            }
+            if (selectedImage.length > 2500000) {
+                selectedImage = null;
+                window.alert("This image is too detailed to upload. Please crop it into a smaller section and try again.");
+                return;
+            }
             imagePreviewImg.src = selectedImage;
             imagePreview.hidden = false;
             attachImageBtn.disabled = false;
