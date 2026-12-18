@@ -875,3 +875,23 @@ console.log("MiniGPT initialized successfully!");
     resize();
     start();
 })();
+
+// Let the welcome AI core gently tilt toward a desktop pointer.
+(function initAICoreTilt() {
+    var core = document.getElementById("aiCore");
+    var stage = document.getElementById("aiCoreStage");
+    if (!core || !stage || !window.matchMedia) return;
+    if (!window.matchMedia("(hover: hover) and (pointer: fine)").matches) return;
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    stage.addEventListener("pointermove", function(event) {
+        var rect = stage.getBoundingClientRect();
+        var x = (event.clientX - rect.left) / rect.width - .5;
+        var y = (event.clientY - rect.top) / rect.height - .5;
+        core.style.animation = "none";
+        core.style.transform = "translateY(-2px) rotateX(" + (-y * 22) + "deg) rotateY(" + (x * 24) + "deg)";
+    }, { passive: true });
+    stage.addEventListener("pointerleave", function() {
+        core.style.animation = "";
+        core.style.transform = "";
+    });
+})();
