@@ -328,3 +328,6 @@ body.memory-open{overflow:hidden}
 /* Clickable source citations in assistant answers */
 .assistant-markdown a{color:#D99AA8;text-decoration:underline;text-decoration-color:rgba(217,154,168,.55);text-underline-offset:2px;overflow-wrap:anywhere}
 .assistant-markdown a:active{color:#F0BCC8}
+
+/* Image drag-and-drop feedback */
+.composer-shell.drag-over{border-color:rgba(185,105,125,.75);box-shadow:0 0 0 3px rgba(143,48,75,.13),0 12px 35px rgba(0,0,0,.2)}
