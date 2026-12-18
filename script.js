@@ -423,9 +423,19 @@ async function sendMessage(text) {
         var data = await response.json();
         if (!response.ok) throw new Error(data.error || "AI request failed.");
         if (!data.reply) throw new Error("The AI returned an empty response.");
+        var finalReply = data.reply;
+        if (Array.isArray(data.sources) && data.sources.length) {
+            var sourceLines = data.sources.slice(0, 8).map(function(source) {
+                if (!source || typeof source.url !== "string" || (source.url.indexOf("https://") !== 0 && source.url.indexOf("http://") !== 0)) return "";
+                var title = typeof source.title === "string" && source.title.trim() ? source.title.trim() : source.url;
+                title = title.replace(/[\\[\\]\\n\\r]/g, " ").slice(0, 180);
+                return "- [" + title + "](" + source.url + ")";
+            }).filter(Boolean);
+            if (sourceLines.length) finalReply += "\n\n**Sources**\n" + sourceLines.join("\n");
+        }
         hideTyping();
-        conversation.push({ role: "assistant", content: data.reply });
-        createMessage("assistant", data.reply);
+        conversation.push({ role: "assistant", content: finalReply });
+        createMessage("assistant", finalReply);
         saveHistory();
         scrollToBottom();
     } catch (error) {
