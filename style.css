@@ -331,3 +331,178 @@ body.memory-open{overflow:hidden}
 
 /* Image drag-and-drop feedback */
 .composer-shell.drag-over{border-color:rgba(185,105,125,.75);box-shadow:0 0 0 3px rgba(143,48,75,.13),0 12px 35px rgba(0,0,0,.2)}
+
+
+/* iPhone touch usability pass */
+button, a, input, textarea {
+    -webkit-tap-highlight-color: transparent;
+}
+button {
+    touch-action: manipulation;
+}
+button:focus {
+    outline: 2px solid rgba(224,166,180,.72);
+    outline-offset: 2px;
+}
+button:focus:not(:focus-visible) {
+    outline: none;
+}
+button:active {
+    filter: brightness(1.16);
+}
+@media (max-width:700px) {
+    html, body {
+        width: 100%;
+        min-height: 100%;
+        overscroll-behavior-y: contain;
+    }
+    .app {
+        min-height: 100vh;
+        min-height: -webkit-fill-available;
+    }
+    .topbar {
+        padding-left: 12px;
+        padding-right: 12px;
+    }
+    .menu-btn, .new-chat-btn, .account-btn {
+        min-width: 44px;
+        min-height: 44px;
+        height: 44px;
+        border-radius: 13px;
+    }
+    .account-btn {
+        padding: 0 11px;
+    }
+    .input-area {
+        padding-left: 9px;
+        padding-right: 9px;
+        padding-bottom: calc(10px + constant(safe-area-inset-bottom));
+        padding-bottom: calc(10px + env(safe-area-inset-bottom));
+        background: linear-gradient(to bottom,rgba(9,9,11,0),rgba(9,9,11,.98) 25%,#0B090A 70%);
+    }
+    .composer-label {
+        margin-left: 8px;
+        margin-bottom: 7px;
+        font-size: 9px;
+        letter-spacing: 1.25px;
+    }
+    .input-box {
+        min-height: 62px;
+        padding: 8px;
+        gap: 2px;
+        border-color: rgba(217,154,168,.25);
+        border-radius: 17px;
+        background: rgba(29,17,21,.98);
+        -webkit-backdrop-filter: none;
+        backdrop-filter: none;
+    }
+    .input-box .voice-btn,
+    .input-box .attach-btn {
+        width: 42px;
+        height: 44px;
+        min-width: 42px;
+        min-height: 44px;
+        flex: 0 0 42px;
+        margin: 0;
+        border: 1px solid rgba(217,154,168,.13);
+        border-radius: 12px;
+        background: rgba(143,48,75,.12);
+        color: #E7BBC5;
+    }
+    .input-box .voice-btn svg,
+    .input-box .attach-btn svg {
+        width: 21px;
+        height: 21px;
+    }
+    .input-box textarea {
+        min-height: 44px;
+        padding: 11px 5px 9px;
+        font-size: 16px;
+        line-height: 1.4;
+    }
+    .send-btn {
+        width: 44px;
+        height: 44px;
+        min-width: 44px;
+        min-height: 44px;
+        flex: 0 0 44px;
+        margin-left: 2px;
+        border-radius: 13px;
+        box-shadow: 0 3px 12px rgba(143,48,75,.35);
+    }
+    .send-btn svg {
+        width: 21px;
+        height: 21px;
+    }
+    .disclaimer {
+        margin-top: 7px;
+        font-size: 10px;
+        color: #96909A;
+    }
+    .suggestion {
+        min-height: 82px;
+        border-color: rgba(255,255,255,.12);
+        background: #171316;
+    }
+    .suggestion-copy strong {
+        color: #F7F1F3;
+        font-size: 12px;
+    }
+    .suggestion-copy small {
+        color: #B0A5AA;
+        font-size: 10px;
+    }
+    .message {
+        max-width: 96%;
+        padding: 13px 14px;
+        font-size: 15px;
+    }
+    .message-actions {
+        flex-wrap: wrap;
+        gap: 8px;
+    }
+    .message-actions button {
+        min-height: 40px;
+        margin: 0;
+        padding: 8px 12px;
+        border: 1px solid rgba(217,154,168,.18);
+        border-radius: 10px;
+        background: rgba(143,48,75,.10);
+        color: #E7BBC5;
+        font-size: 13px;
+    }
+    .sidebar-close, .memory-close, .account-close {
+        width: 44px;
+        height: 44px;
+        min-width: 44px;
+        min-height: 44px;
+    }
+    .sidebar-new-chat, .folder-create-btn, .folder-item,
+    .history-item, .history-move, .memory-open-btn {
+        min-height: 44px;
+    }
+}
+@media (max-width:380px) {
+    .topbar { padding-left: 8px; padding-right: 8px; }
+    .brand { font-size: 15px; }
+    .brand-icon { width: 28px; height: 28px; margin-right: 7px; }
+    .topbar-actions { gap: 5px; }
+    .topbar-actions>button+button { margin-left: 0; }
+    .input-box { padding: 6px; gap: 1px; }
+    .input-box .voice-btn, .input-box .attach-btn {
+        width: 39px; min-width: 39px; flex-basis: 39px;
+    }
+    .send-btn { width: 42px; min-width: 42px; flex-basis: 42px; }
+    .welcome h1 { font-size: 29px; }
+}
+@media (hover:none) {
+    .suggestion:hover, .menu-btn:hover, .new-chat-btn:hover,
+    .account-btn:hover, .send-btn:hover {
+        transform: none;
+        filter: none;
+    }
+    .suggestion:active {
+        border-color: rgba(217,154,168,.5);
+        background: #2a1920;
+    }
+}
