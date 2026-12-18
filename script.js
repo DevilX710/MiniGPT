@@ -437,6 +437,7 @@ async function sendMessage(text) {
     clearSelectedImage();
     messageInput.value = "";
     messageInput.style.height = "25px";
+    saveDraft();
     saveHistory();
     activeChatController = typeof AbortController !== "undefined" ? new AbortController() : null;
     setLoading(true);
@@ -522,6 +523,7 @@ function startNewChat() {
     welcome.style.display = "block";
     messageInput.value = "";
     messageInput.style.height = "25px";
+    saveDraft();
     clearSelectedImage();
     closeMenu();
     renderHistory();
@@ -635,7 +637,10 @@ imageInput.addEventListener("change", function() {
     processImageFile(imageInput.files && imageInput.files[0]);
 });
 
-messageInput.addEventListener("input", saveDraft);\nrestoreDraft();\n\nmessageInput.addEventListener("paste", function(event) {
+messageInput.addEventListener("input", saveDraft);
+restoreDraft();
+
+messageInput.addEventListener("paste", function(event) {
     var clipboard = event.clipboardData;
     if (!clipboard) return;
     var imageFile = null;
