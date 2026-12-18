@@ -1059,3 +1059,102 @@ body:before,body:after,#neural-canvas,#mini-pointer-glow{display:none!important}
 @media(prefers-reduced-motion:reduce){
   .welcome-orbit,.ai-core,.suggestion,.send-btn{animation:none!important;transition:none!important}
 }
+
+
+/* Burgundy + black premium minimal identity */
+:root{
+  --bg:#080708;
+  --surface:#100d0f;
+  --surface-glass:rgba(16,12,14,.98);
+  --surface-raised:#191116;
+  --border:rgba(143,48,75,.19);
+  --border-strong:rgba(173,72,101,.30);
+  --border-focus:rgba(173,72,101,.58);
+}
+body,.app-container{background:#080708}
+.topbar{
+  background:#090709;
+  border-bottom:1px solid rgba(143,48,75,.20);
+}
+.brand-icon{
+  background:linear-gradient(145deg,#35121f,#170b10);
+  border:1px solid rgba(173,72,101,.38);
+  color:#e5a8b8;
+}
+.menu-btn:hover,.new-chat-btn:hover,.account-btn:hover{
+  background:#1d1016;border-color:rgba(173,72,101,.32);color:#f3dce3;
+}
+.account-btn{border-color:rgba(143,48,75,.25);color:#dfc5ce}
+.welcome-orbit{
+  background:linear-gradient(145deg,#1b1015,#100b0e);
+  border-color:rgba(173,72,101,.34);
+}
+.ai-core-sphere{
+  background:linear-gradient(145deg,#a34462 0%,#70263f 55%,#351321 100%);
+  border-color:rgba(222,153,174,.42);
+}
+.ai-core-symbol{color:#ffeaf0}
+.eyebrow{color:#a77c89}
+.eyebrow-dot{background:#a34462}
+.welcome h1 span{
+  color:#c77b93;-webkit-text-fill-color:#c77b93;
+}
+.welcome p{color:#a79aa0}
+.suggestion{
+  background:linear-gradient(145deg,#151014,#100c0f);
+  border-color:rgba(143,48,75,.22);
+}
+.suggestion:hover{
+  background:#1c1117;border-color:rgba(173,72,101,.48);
+}
+.suggestion-icon{background:#29131d}
+.suggestion-icon svg{stroke:#d28ba1}
+.suggestion-copy strong{color:#f0e5e9}
+.suggestion-copy small{color:#9c8d94}
+.welcome-foot{color:#88777e}
+.input-area{
+  background:linear-gradient(to bottom,rgba(8,7,8,0),rgba(8,7,8,.97) 35%,#080708 78%);
+}
+.input-box{
+  background:linear-gradient(145deg,#171014,#100c0f);
+  border-color:rgba(143,48,75,.32);
+}
+.input-box:focus-within{
+  border-color:rgba(190,91,122,.62);
+  box-shadow:0 0 0 2px rgba(143,48,75,.13);
+}
+.input-box .attach-btn,.input-box .voice-btn{
+  background:rgba(105,35,58,.17);
+  border-color:rgba(173,72,101,.25);
+  color:#d5a0b0;
+}
+.input-box .attach-btn span,.input-box .voice-btn span{color:#c7aab4}
+.send-btn{
+  background:linear-gradient(145deg,#a34361,#70243e);
+  border:1px solid rgba(225,151,174,.20);
+}
+.send-btn:hover{background:linear-gradient(145deg,#b65372,#84304d)}
+.message.user{
+  background:linear-gradient(145deg,#2b141e,#1d1016);
+  border-color:rgba(173,72,101,.28);
+}
+.message.assistant{
+  background:#120e11;border-color:rgba(143,48,75,.17);
+}
+.sidebar{
+  background:#100b0e;border-right-color:rgba(143,48,75,.22);
+}
+.sidebar-new-chat,.folder-create-btn,.memory-open-btn{
+  background:#211018;border-color:rgba(173,72,101,.32);color:#e3bdca;
+}
+.account-modal,.memory-modal{
+  background:#151014;border-color:rgba(173,72,101,.25);
+}
+.retry-message-btn{
+  background:rgba(105,35,58,.22);
+  border-color:rgba(173,72,101,.38);color:#e7b6c5;
+}
+@media(max-width:700px){
+  .topbar{background:#090709}
+  .input-box{background:linear-gradient(145deg,#171014,#100c0f)}
+}
