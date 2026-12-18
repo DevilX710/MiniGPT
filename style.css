@@ -790,3 +790,87 @@ body:after { animation:miniGptGlowDrift 16s ease-in-out infinite reverse; }
     .ai-core { transform:none!important; }
     .ai-core-stage:after { display:none; }
 }
+
+
+/* Larger, clearly labelled composer controls for touch screens (including iOS 12). */
+.input-box .voice-btn,
+.input-box .attach-btn {
+    width:48px;
+    min-width:48px;
+    height:48px;
+    min-height:48px;
+    flex:0 0 48px;
+    margin:0 5px 0 0;
+    padding:4px 1px 3px;
+    display:inline-flex;
+    flex-direction:column;
+    align-items:center;
+    justify-content:center;
+    gap:2px;
+    border:1px solid rgba(185,105,125,.24);
+    border-radius:12px;
+    background:rgba(143,48,75,.10);
+    color:#E3A6B4;
+    text-decoration:none;
+    cursor:pointer;
+    -webkit-appearance:none;
+    appearance:none;
+    -webkit-user-select:none;
+    user-select:none;
+    touch-action:manipulation;
+}
+.input-box .voice-btn svg,
+.input-box .attach-btn svg {
+    display:block;
+    width:21px;
+    height:21px;
+    flex:0 0 21px;
+}
+.input-box .voice-btn span,
+.input-box .attach-btn span {
+    display:block;
+    color:#E8C4CC;
+    font-size:9px;
+    font-weight:700;
+    line-height:10px;
+    letter-spacing:.15px;
+}
+.input-box .voice-btn:active,
+.input-box .attach-btn:active {
+    background:rgba(143,48,75,.28);
+    border-color:rgba(217,154,168,.58);
+}
+.input-box .voice-btn:disabled { opacity:.55; }
+@media(max-width:700px) {
+    .input-box { padding:7px; align-items:center; }
+    .input-box .voice-btn,
+    .input-box .attach-btn {
+        width:46px;
+        min-width:46px;
+        height:48px;
+        min-height:48px;
+        flex-basis:46px;
+        margin-right:5px;
+        border-radius:11px;
+    }
+    .input-box textarea {
+        min-width:55px;
+        min-height:42px;
+        padding:10px 2px;
+        font-size:16px;
+    }
+    .input-box .send-btn {
+        width:42px;
+        height:42px;
+        flex-basis:42px;
+        margin-left:5px;
+    }
+}
+@media(max-width:350px) {
+    .input-box .voice-btn,
+    .input-box .attach-btn {
+        width:42px;
+        min-width:42px;
+        flex-basis:42px;
+    }
+}
