@@ -580,3 +580,67 @@ body:after { animation:miniGptGlowDrift 16s ease-in-out infinite reverse; }
   }
   .sidebar { will-change:auto; }
 }
+
+
+/* Extra delight: shimmer accents and tactile micro-interactions */
+@keyframes miniGptShimmer {
+  0% { background-position:100% 50%; }
+  100% { background-position:-100% 50%; }
+}
+@keyframes miniGptLineTravel {
+  0% { background-position:100% 0; }
+  100% { background-position:-100% 0; }
+}
+@keyframes miniGptBrandAura {
+  0%,100% { box-shadow:0 0 16px rgba(143,48,75,.14),inset 0 1px rgba(255,255,255,.12); }
+  50% { box-shadow:0 0 25px rgba(184,91,115,.32),inset 0 1px rgba(255,255,255,.16); }
+}
+.welcome h1 span {
+  background-image:linear-gradient(100deg,#E3A6B4 0%,#B85B73 38%,#F0C5CE 50%,#B85B73 62%,#D7A0AA 100%);
+  background-size:220% 100%;
+  animation:miniGptShimmer 8s ease-in-out infinite;
+}
+.topbar:after {
+  background-size:200% 100%;
+  animation:miniGptLineTravel 9s linear infinite;
+}
+.brand-icon { animation:miniGptBrandAura 5s ease-in-out infinite; }
+.suggestion { overflow:hidden; }
+.suggestion:after {
+  content:"";
+  position:absolute;
+  top:-20%;
+  left:-125%;
+  width:55%;
+  height:140%;
+  pointer-events:none;
+  background:linear-gradient(100deg,transparent,rgba(255,255,255,.055),transparent);
+  transform:skewX(-18deg);
+  transition:left .65s ease;
+}
+.suggestion:hover:after { left:145%; }
+.suggestion-icon { transition:transform .24s ease,background-color .24s ease,box-shadow .24s ease; }
+.suggestion:hover .suggestion-icon {
+  transform:translateY(-2px) rotate(-5deg);
+  box-shadow:0 5px 16px rgba(143,48,75,.2);
+}
+.menu-btn:active,.new-chat-btn:active,.account-btn:active,.send-btn:active,.attach-btn:active,.voice-btn:active {
+  transform:scale(.94);
+}
+.input-box:focus-within {
+  box-shadow:0 14px 42px rgba(0,0,0,.35),0 0 0 3px rgba(143,48,75,.11),0 0 28px rgba(143,48,75,.12);
+}
+.image-preview { animation:miniGptFadeUp .22s ease both; }
+.message-image { transition:filter .2s ease,transform .2s ease; }
+.message-image:hover { filter:brightness(1.04); transform:scale(1.005); }
+@media(max-width:700px) {
+  .suggestion:after { display:none; }
+  .suggestion:hover .suggestion-icon { transform:none; }
+  .welcome h1 span { animation-duration:11s; }
+}
+@media(prefers-reduced-motion:reduce) {
+  .welcome h1 span,.topbar:after,.brand-icon,.suggestion:after {
+    animation:none!important;
+    transition:none!important;
+  }
+}
