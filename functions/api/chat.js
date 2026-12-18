@@ -11,10 +11,16 @@ function shouldUseSage(messages) {
     const subjectTerms = /পদার্থবিজ্ঞান|রসায়ন|রসায়ন|জীববিজ্ঞান|উচ্চতর গণিত|সাধারণ গণিত|বাংলা ব্যাকরণ|ইংরেজি ব্যাকরণ|তথ্য ও যোগাযোগ প্রযুক্তি|physics|chemistry|biology|algebra|geometry|trigonometry|periodic table|chemical bond|mole concept|newton.?s law|refraction|reflection|electricity|acceleration|velocity|photosynthesis|cell division|grammar/i.test(value);
     const homeworkIntent = /\b(solve|explain|answer|help me with|show steps|calculate)\b/i.test(value) && /\b(this question|this problem|the question|question|sum|equation|formula|numerical|homework|assignment)\b/i.test(value);
     const banglaStudyIntent = /সমাধান|ব্যাখ্যা কর|উত্তর দাও|নির্ণয় কর|নির্ণয় কর|সূত্র|সৃজনশীল|বহুনির্বাচনি|অনুশীলনী|প্রশ্নের উত্তর/.test(value);
+    const hasImageInConversation = messages.some(function (message) {
+        return message && message.role === "user" && Array.isArray(message.content) &&
+            message.content.some(function (part) { return part && part.type === "image_url"; });
+    });
     const hasStudyImageIntent = Array.isArray(latest.content) &&
         latest.content.some(function (part) { return part && part.type === "image_url"; }) &&
-        /\b(solve|answer|explain|read|transcribe|question|homework|assignment)\b/i.test(value);
-    return explicitStudy || subjectTerms || homeworkIntent || banglaStudyIntent || hasStudyImageIntent;
+        /\\b(solve|answer|explain|read|transcribe|question|homework|assignment)\\b/i.test(value);
+    const imageStudyFollowup = hasImageInConversation &&
+        /\\b(solve|answer|explain|finish|complete|do it|try it|try this|this time|these|them|the questions|the problems)\\b/i.test(value);
+    return explicitStudy || subjectTerms || homeworkIntent || banglaStudyIntent || hasStudyImageIntent || imageStudyFollowup;
 }
 
 export async function onRequestPost(context) {
@@ -130,10 +136,6 @@ export async function onRequestPost(context) {
 
             let extractedText = "";
             if (imageUser) {
-                const sageAnonKey = context.env.SUPABASE_ANON_KEY;
-                if (!sageAnonKey) {
-                    return Response.json({ error: "SAGE database connection is not configured." }, { status: 500 });
-                }
                 // Do not use openrouter/free for OCR: it may select a text-only model.
                 // These pinned free models explicitly support image input and multilingual OCR.
                 const visionModels = ["google/gemma-4-31b-it:free", "nvidia/nemotron-3.5-super-vl:free"];
