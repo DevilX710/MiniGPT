@@ -27,7 +27,6 @@ var imagePreviewImg = document.getElementById("imagePreviewImg");
 var removeImageBtn = document.getElementById("removeImageBtn");
 var selectedImage = null;
 var studyModeEnabled = false;
-var webSearchEnabled = false;
 
 var conversation = [];
 var isLoading = false;
@@ -418,7 +417,7 @@ async function sendMessage(text) {
         var response = await fetch("/api/chat", {
             method: "POST",
             headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ messages: conversation, studyMode: studyModeEnabled, webSearch: webSearchEnabled, memories: loadMemories() })
+            body: JSON.stringify({ messages: conversation, studyMode: studyModeEnabled, memories: loadMemories() })
         });
         var data = await response.json();
         if (!response.ok) throw new Error(data.error || "AI request failed.");
@@ -490,36 +489,10 @@ var studyModeBtn = document.getElementById("studyModeBtn");
 if (studyModeBtn) {
     studyModeBtn.addEventListener("click", function() {
         studyModeEnabled = !studyModeEnabled;
-        if (studyModeEnabled) {
-            webSearchEnabled = false;
-            if (webSearchBtn) {
-                webSearchBtn.classList.remove("active");
-                webSearchBtn.setAttribute("aria-pressed", "false");
-                webSearchBtn.textContent = "WEB";
-            }
-        }
         studyModeBtn.classList.toggle("active", studyModeEnabled);
         studyModeBtn.setAttribute("aria-pressed", studyModeEnabled ? "true" : "false");
         studyModeBtn.textContent = studyModeEnabled ? "SAGE ON" : "SAGE";
         studyModeBtn.title = studyModeEnabled ? "SAGE SSC tutor is active" : "Use SAGE SSC tutor";
-    });
-}
-var webSearchBtn = document.getElementById("webSearchBtn");
-if (webSearchBtn) {
-    webSearchBtn.addEventListener("click", function() {
-        webSearchEnabled = !webSearchEnabled;
-        if (webSearchEnabled) {
-            studyModeEnabled = false;
-            if (studyModeBtn) {
-                studyModeBtn.classList.remove("active");
-                studyModeBtn.setAttribute("aria-pressed", "false");
-                studyModeBtn.textContent = "SAGE";
-            }
-        }
-        webSearchBtn.classList.toggle("active", webSearchEnabled);
-        webSearchBtn.setAttribute("aria-pressed", webSearchEnabled ? "true" : "false");
-        webSearchBtn.textContent = webSearchEnabled ? "WEB ON" : "WEB";
-        webSearchBtn.title = webSearchEnabled ? "Web search will be used for this answer" : "Search the web for this answer";
     });
 }
 attachImageBtn.addEventListener("click", function() { imageInput.click(); });
