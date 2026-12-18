@@ -666,3 +666,20 @@ body:after { animation:miniGptGlowDrift 16s ease-in-out infinite reverse; }
 @media(max-width:700px), (prefers-reduced-motion:reduce) {
   #mini-pointer-glow { display:none!important; }
 }
+
+/* Neural constellation: a quiet, animated network behind the workspace */
+#neural-canvas {
+  position:fixed;
+  inset:0;
+  width:100%;
+  height:100%;
+  z-index:0;
+  pointer-events:none;
+  opacity:.72;
+}
+@media(max-width:700px) {
+  #neural-canvas { opacity:.42; }
+}
+@media(prefers-reduced-motion:reduce) {
+  #neural-canvas { display:none!important; }
+}
