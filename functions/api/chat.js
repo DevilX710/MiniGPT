@@ -275,7 +275,9 @@ export async function onRequestPost(context) {
             ],
             tools: [{ type: "openrouter:web_search", parameters: { max_uses: 2, max_results: 5 } }],
             max_tool_calls: 3,
-            max_tokens: 4096
+            max_tokens: 4096,
+            temperature: 0.5,
+            seed: 42
         };
         const requestNormalChat = function (model) {
             return fetch("https://openrouter.ai/api/v1/chat/completions", {
@@ -291,7 +293,7 @@ export async function onRequestPost(context) {
         };
         // Use one shared default model for every device. The free router is only a resilience fallback.
         let response = await requestNormalChat(context.env.OPENROUTER_CHAT_MODEL || "google/gemma-4-31b-it:free");
-        if (!response.ok && [404, 408, 429, 502, 503, 504].includes(response.status)) {
+        if (!response.ok && [400, 404, 408, 429, 502, 503, 504].includes(response.status)) {
             console.error("Pinned chat model unavailable; trying free router:", response.status);
             response = await requestNormalChat("openrouter/free");
         }
