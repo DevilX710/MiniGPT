@@ -131,30 +131,43 @@ export async function onRequestPost(context) {
             let extractedText = "";
             if (imageUser) {
                 const sageAnonKey = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InRlbHd5a2Jybm5xcXNiYmhtYnVtIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODY2MjY0MjQsImV4cCI6MjEwMjIwMjQyNH0._fEIbHzyHtIGboT0Q6zAL2vMGXquQWj9I92yfmymF6Y";
-                const visionResponse = await fetch("https://openrouter.ai/api/v1/chat/completions", {
-                    method: "POST",
-                    headers: {
-                        "Authorization": "Bearer " + apiKey,
-                        "Content-Type": "application/json",
-                        "HTTP-Referer": "https://minigpt.pages.dev",
-                        "X-Title": "MiniGPT SAGE Study"
-                    },
-                    body: JSON.stringify({
-                        model: "openrouter/free",
-                        messages: [
-                            {
-                                role: "system",
-                                content: "Carefully inspect this assignment image. Transcribe only clearly visible text, Bengali handwriting, English, numbers, units, table headings and question labels. Prioritize Bengali (বাংলা) and English. Bengali is not Malayalam. Never guess or invent words, measurements, dates, formulas or row associations. Mark unreadable portions [অস্পষ্ট/unclear]. Preserve original script and exact values. Briefly describe the image. Do not solve it."
-                            },
-                            imageUser
-                        ]
-                    })
-                });
-                if (!visionResponse.ok) {
-                    console.error("Study image reading failed:", visionResponse.status);
-                    return Response.json({ error: "The image reader could not process this picture. Try a clearer photo." }, { status: 502 });
+                // Do not use openrouter/free for OCR: it may select a text-only model.
+                // These pinned free models explicitly support image input and multilingual OCR.
+                const visionModels = ["google/gemma-4-31b-it:free", "nvidia/nemotron-3.5-super-vl:free"];
+                let visionData = null;
+                let lastVisionError = "";
+                for (const visionModel of visionModels) {
+                    const visionResponse = await fetch("https://openrouter.ai/api/v1/chat/completions", {
+                        method: "POST",
+                        headers: {
+                            "Authorization": "Bearer " + apiKey,
+                            "Content-Type": "application/json",
+                            "HTTP-Referer": "https://minigpt.pages.dev",
+                            "X-Title": "MiniGPT SAGE Study"
+                        },
+                        body: JSON.stringify({
+                            model: visionModel,
+                            messages: [
+                                {
+                                    role: "system",
+                                    content: "Carefully inspect this assignment image. Transcribe only clearly visible text, Bengali handwriting, English, numbers, units, table headings and question labels. Prioritize Bengali (বাংলা) and English. Bengali is not Malayalam. Never guess or invent words, measurements, dates, formulas or row associations. Mark unreadable portions [অস্পষ্ট/unclear]. Preserve original script and exact values. Briefly describe the image. Do not solve it."
+                                },
+                                imageUser
+                            ],
+                            max_tokens: 2500,
+                            temperature: 0.1
+                        })
+                    });
+                    if (visionResponse.ok) {
+                        visionData = await visionResponse.json();
+                        break;
+                    }
+                    lastVisionError = (await visionResponse.text()).slice(0, 500);
+                    console.error("Study image model failed:", visionModel, visionResponse.status, lastVisionError);
                 }
-                const visionData = await visionResponse.json();
+                if (!visionData) {
+                    return Response.json({ error: "The image reader is temporarily unavailable. Please try again in a moment." }, { status: 502 });
+                }
                 const visionContent = visionData.choices && visionData.choices[0] && visionData.choices[0].message
                     ? visionData.choices[0].message.content : "";
                 extractedText = typeof visionContent === "string" ? visionContent : "";
