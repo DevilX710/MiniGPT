@@ -697,8 +697,17 @@ if (voiceBtn) voiceBtn.addEventListener("click", function() {
             voiceBtn.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="2.5" width="6" height="12" rx="3"/><path d="M5.5 11.5a6.5 6.5 0 0 0 13 0M12 18v3.5M8.5 21.5h7"/></svg>';
         };
         recognition.start();
-    } else if (audioInput) {
-        audioInput.click();
+    } else {
+        // Older iOS Safari does not support Web Speech Recognition.
+        // Focus the composer so the user can use iPhone keyboard dictation;
+        // do not open an audio file picker that looks like the image picker.
+        if (messageInput) {
+            messageInput.focus();
+            messageInput.setAttribute("placeholder", "Use the microphone on your iPhone keyboard to dictate…");
+            window.setTimeout(function() {
+                messageInput.setAttribute("placeholder", "Ask anything, explore an idea...");
+            }, 4500);
+        }
     }
 });
 if (audioInput) audioInput.addEventListener("change", function() {
