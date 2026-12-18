@@ -1199,3 +1199,56 @@ body,.app-container{background:#080708}
 @media(prefers-reduced-motion:reduce){
   .quick-ai-action{transition:none}
 }
+
+
+/* Minimal icon-only composer controls */
+.input-box .voice-btn,
+.input-box .attach-btn{
+  width:38px;
+  min-width:38px;
+  height:38px;
+  min-height:38px;
+  flex:0 0 38px;
+  display:inline-flex;
+  align-items:center;
+  justify-content:center;
+  gap:0;
+  padding:0;
+  border:1px solid rgba(173,72,101,.20);
+  border-radius:10px;
+  background:transparent;
+  color:#d5a0b0;
+}
+.input-box .voice-btn span,
+.input-box .attach-btn span{
+  display:none!important;
+}
+.input-box .voice-btn svg,
+.input-box .attach-btn svg{
+  width:19px;
+  height:19px;
+  flex:0 0 19px;
+}
+.input-box .voice-btn:hover,
+.input-box .attach-btn:hover{
+  background:rgba(105,35,58,.20);
+  border-color:rgba(173,72,101,.42);
+}
+@media(max-width:700px){
+  .input-box .voice-btn,
+  .input-box .attach-btn{
+    width:36px;
+    min-width:36px;
+    height:40px;
+    min-height:40px;
+    flex-basis:36px;
+    border:0;
+    background:transparent;
+  }
+  .input-box .voice-btn svg,
+  .input-box .attach-btn svg{
+    width:20px;
+    height:20px;
+    flex-basis:20px;
+  }
+}
