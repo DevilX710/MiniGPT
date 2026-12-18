@@ -440,7 +440,33 @@ async function sendMessage(text) {
         scrollToBottom();
     } catch (error) {
         hideTyping();
-        createMessage("assistant", "Sorry! Something went wrong.\n\n" + error.message + "\n\nPlease try again.");
+        var errorBubble = createMessage("assistant", "Sorry! Something went wrong.\n\n" + error.message);
+        var retryActions = document.createElement("div");
+        retryActions.className = "message-actions";
+        var retryButton = document.createElement("button");
+        retryButton.type = "button";
+        retryButton.className = "retry-message-btn";
+        retryButton.textContent = "↻ Try again";
+        retryButton.setAttribute("aria-label", "Retry sending your last message");
+        retryButton.addEventListener("click", function() {
+            if (isLoading || !conversation.length) return;
+            var failedMessage = conversation[conversation.length - 1];
+            if (!failedMessage || failedMessage.role !== "user") return;
+            conversation.pop();
+            var userBubbles = messagesContainer.querySelectorAll(".message.user");
+            if (userBubbles.length) userBubbles[userBubbles.length - 1].parentNode.removeChild(userBubbles[userBubbles.length - 1]);
+            if (errorBubble.parentNode) errorBubble.parentNode.removeChild(errorBubble);
+            selectedImage = null;
+            if (Array.isArray(failedMessage.content)) {
+                var failedImage = failedMessage.content.find(function(part) {
+                    return part && part.type === "image_url" && part.image_url && part.image_url.url;
+                });
+                if (failedImage) selectedImage = failedImage.image_url.url;
+            }
+            sendMessage(getMessageText(failedMessage.content) || (selectedImage ? "What is in this image?" : ""));
+        });
+        retryActions.appendChild(retryButton);
+        errorBubble.appendChild(retryActions);
         saveHistory();
         scrollToBottom();
     } finally {
