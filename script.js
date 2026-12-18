@@ -374,7 +374,27 @@ function createMessage(role, content) {
             speakBtn.addEventListener("click", function() { speakText(messageText, speakBtn); });
             actions.appendChild(speakBtn);
         }
+        var quickActions = document.createElement("div");
+        quickActions.className = "quick-ai-actions";
+
+        [
+            { label: "Simpler", prompt: "Explain the following answer in simpler, clearer language. Keep the important facts correct:\n\n" + messageText },
+            { label: "More detail", prompt: "Expand on the following answer with useful detail, while keeping it clear and well structured:\n\n" + messageText },
+            { label: "Give example", prompt: "Give a concrete, easy-to-understand example that helps explain this answer:\n\n" + messageText }
+        ].forEach(function(action) {
+            var actionButton = document.createElement("button");
+            actionButton.type = "button";
+            actionButton.className = "quick-ai-action";
+            actionButton.textContent = action.label;
+            actionButton.addEventListener("click", function() {
+                if (isLoading) return;
+                sendMessage(action.prompt);
+            });
+            quickActions.appendChild(actionButton);
+        });
+
         message.appendChild(actions);
+        message.appendChild(quickActions);
     }
     messagesContainer.appendChild(message);
     return message;
