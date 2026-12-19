@@ -462,6 +462,7 @@ async function sendMessage(text) {
     activeChatController = typeof AbortController !== "undefined" ? new AbortController() : null;
     setLoading(true);
     showTyping();
+    var liveMessage = null;
     try {
         var response = await fetch("/api/chat", {
             method: "POST",
@@ -480,7 +481,7 @@ async function sendMessage(text) {
         if (responseType.indexOf("text/event-stream") !== -1 && response.body && response.body.getReader && window.TextDecoder) {
             // Stream text into a lightweight temporary bubble. Final Markdown/actions
             // are rendered once the stream completes, avoiding expensive mobile rerenders.
-            var liveMessage = document.createElement("div");
+            liveMessage = document.createElement("div");
             liveMessage.className = "message assistant";
             var liveLabel = document.createElement("div");
             liveLabel.className = "message-label";
@@ -575,6 +576,7 @@ async function sendMessage(text) {
         scrollToBottom();
     } catch (error) {
         hideTyping();
+        if (liveMessage && liveMessage.parentNode) liveMessage.parentNode.removeChild(liveMessage);
         if (error && error.name === "AbortError") {
             var stoppedMessage = "Generation stopped. You can send another message whenever you're ready.";
             conversation.push({ role: "assistant", content: stoppedMessage });
