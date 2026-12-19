@@ -469,10 +469,95 @@ async function sendMessage(text) {
             body: JSON.stringify({ messages: conversation, memories: loadMemories() }),
             signal: activeChatController ? activeChatController.signal : undefined
         });
-        var data = await response.json();
-        if (!response.ok) throw new Error(data.error || "AI request failed.");
-        if (!data.reply) throw new Error("The AI returned an empty response.");
-        var finalReply = data.reply;
+        if (!response.ok) {
+            var errorData = await response.json().catch(function() { return {}; });
+            throw new Error(errorData.error || "AI request failed.");
+        }
+
+        var data;
+        var finalReply = "";
+        var responseType = response.headers && response.headers.get ? (response.headers.get("content-type") || "") : "";
+        if (responseType.indexOf("text/event-stream") !== -1 && response.body && response.body.getReader && window.TextDecoder) {
+            // Stream text into a lightweight temporary bubble. Final Markdown/actions
+            // are rendered once the stream completes, avoiding expensive mobile rerenders.
+            var liveMessage = document.createElement("div");
+            liveMessage.className = "message assistant";
+            var liveLabel = document.createElement("div");
+            liveLabel.className = "message-label";
+            liveLabel.textContent = "✦ MiniGPT";
+            var liveBubble = document.createElement("div");
+            liveBubble.className = "message-content";
+            var liveText = document.createElement("div");
+            liveText.className = "assistant-markdown";
+            liveText.textContent = "";
+            liveBubble.appendChild(liveText);
+            liveMessage.appendChild(liveLabel);
+            liveMessage.appendChild(liveBubble);
+            messagesContainer.appendChild(liveMessage);
+            scrollToBottom();
+
+            var reader = response.body.getReader();
+            var decoder = new TextDecoder();
+            var streamBuffer = "";
+            var streamFinished = false;
+            while (!streamFinished) {
+                var streamResult = await reader.read();
+                streamFinished = streamResult.done;
+                if (streamResult.value) streamBuffer += decoder.decode(streamResult.value, { stream: true });
+                var eventBoundary;
+                while ((eventBoundary = streamBuffer.indexOf("\n\n")) !== -1) {
+                    var eventBlock = streamBuffer.slice(0, eventBoundary);
+                    streamBuffer = streamBuffer.slice(eventBoundary + 2);
+                    var eventLines = eventBlock.split("\n");
+                    for (var lineIndex = 0; lineIndex < eventLines.length; lineIndex++) {
+                        var eventLine = eventLines[lineIndex];
+                        if (eventLine.indexOf("data:") !== 0) continue;
+                        var eventData = eventLine.slice(5).trim();
+                        if (eventData === "[DONE]") { streamFinished = true; break; }
+                        try {
+                            var chunkData = JSON.parse(eventData);
+                            if (chunkData.error) throw new Error(chunkData.error.message || "The stream failed.");
+                            var delta = chunkData.choices && chunkData.choices[0] && chunkData.choices[0].delta;
+                            var piece = delta && delta.content;
+                            if (typeof piece === "string" && piece) {
+                                finalReply += piece;
+                                liveText.textContent = finalReply;
+                                scrollToBottom();
+                            } else if (Array.isArray(piece)) {
+                                piece.forEach(function(part) {
+                                    if (part && typeof part.text === "string") finalReply += part.text;
+                                });
+                                liveText.textContent = finalReply;
+                                scrollToBottom();
+                            }
+                        } catch (streamError) {
+                            if (streamError && streamError.message && streamError.message !== "Unexpected end of JSON input") throw streamError;
+                        }
+                    }
+                }
+            }
+            if (streamBuffer.trim()) {
+                var tailLines = streamBuffer.split("\n");
+                tailLines.forEach(function(tailLine) {
+                    if (tailLine.indexOf("data:") !== 0) return;
+                    var tailData = tailLine.slice(5).trim();
+                    if (!tailData || tailData === "[DONE]") return;
+                    try {
+                        var tailChunk = JSON.parse(tailData);
+                        var tailDelta = tailChunk.choices && tailChunk.choices[0] && tailChunk.choices[0].delta;
+                        if (tailDelta && typeof tailDelta.content === "string") finalReply += tailDelta.content;
+                    } catch (ignore) {}
+                });
+            }
+            if (liveMessage.parentNode) liveMessage.parentNode.removeChild(liveMessage);
+            if (!finalReply.trim()) throw new Error("The AI returned an empty response. Please try again.");
+            data = { reply: finalReply, sources: [] };
+        } else {
+            // JSON fallback keeps older browsers and non-streaming SAGE responses compatible.
+            data = await response.json();
+            if (!data.reply) throw new Error("The AI returned an empty response.");
+            finalReply = data.reply;
+        }
         if (Array.isArray(data.sources) && data.sources.length) {
             var sourceLines = data.sources.slice(0, 8).map(function(source) {
                 if (!source || typeof source.url !== "string" || (source.url.indexOf("https://") !== 0 && source.url.indexOf("http://") !== 0)) return "";
