@@ -1252,3 +1252,31 @@ body,.app-container{background:#080708}
     flex-basis:20px;
   }
 }
+
+
+/* Restore the subtle burgundy ambient background motion */
+body:before,
+body:after,
+#neural-canvas{
+  display:block!important;
+}
+body:before{
+  background:rgba(112,38,61,.16);
+}
+body:after{
+  background:rgba(181,106,120,.055);
+}
+#neural-canvas{
+  opacity:.46;
+}
+@media(max-width:700px){
+  #neural-canvas{opacity:.30}
+}
+@media(prefers-reduced-motion:reduce){
+  body:before,
+  body:after,
+  #neural-canvas{
+    animation:none!important;
+    display:none!important;
+  }
+}
