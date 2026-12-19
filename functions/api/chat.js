@@ -291,7 +291,7 @@ export async function onRequestPost(context) {
                 .filter(function (model) { return model === "openrouter/free" || model.endsWith(":free"); })
             : [];
         const modelQueue = [primaryModel, "openrouter/free", ...configuredBackups,
-            "nvidia/nemotron-3-ultra:free",
+            "nvidia/nemotron-3-ultra-550b-a55b:free",
             "nvidia/nemotron-3.5-lightning:free",
             "recursive/flint-v1.1:free",
             "z-ai/glm-5.3:free"];
