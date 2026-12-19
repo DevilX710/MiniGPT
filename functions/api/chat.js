@@ -277,7 +277,8 @@ export async function onRequestPost(context) {
             max_tool_calls: 3,
             max_tokens: 4096,
             temperature: 0.5,
-            seed: 42
+            seed: 42,
+            stream: true
         };
         const requestNormalChat = function (model) {
             return fetch("https://openrouter.ai/api/v1/chat/completions", {
@@ -298,15 +299,10 @@ export async function onRequestPost(context) {
             response = await requestNormalChat("openrouter/free");
         }
 
-        let data = {};
-        try {
-            data = await response.json();
-        } catch (error) {
-            data = {};
-        }
-
         if (!response.ok) {
-            console.error("OpenRouter request failed:", response.status);
+            let errorData = {};
+            try { errorData = await response.json(); } catch (error) {}
+            console.error("OpenRouter request failed:", response.status, errorData.error || "");
             if (response.status === 429) {
                 return Response.json({ error: "The free AI service is busy or rate-limited. Please wait a little and try again." }, { status: 503 });
             }
@@ -315,6 +311,22 @@ export async function onRequestPost(context) {
             }
             return Response.json({ error: "The AI service could not complete this request. Please try again shortly." }, { status: 502 });
         }
+
+        // Pass the model's SSE stream straight through to the browser. This keeps
+        // the edge function lightweight and lets the UI render tokens as they arrive.
+        if (response.body && (response.headers.get("content-type") || "").includes("text/event-stream")) {
+            return new Response(response.body, {
+                status: 200,
+                headers: {
+                    "Content-Type": "text/event-stream; charset=utf-8",
+                    "Cache-Control": "no-cache, no-transform",
+                    "X-Accel-Buffering": "no"
+                }
+            });
+        }
+
+        let data = {};
+        try { data = await response.json(); } catch (error) { data = {}; }
 
         const assistantMessage = data.choices && data.choices[0] && data.choices[0].message
             ? data.choices[0].message
