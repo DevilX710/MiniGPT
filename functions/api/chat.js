@@ -277,9 +277,25 @@ export async function onRequestPost(context) {
             max_tool_calls: 3,
             max_tokens: 4096,
             temperature: 0.5,
-            seed: 42,
             stream: true
         };
+
+        // Only allow explicitly free model IDs here. This prevents an environment
+        // variable or future edit from accidentally routing traffic to a paid model.
+        const configuredModel = typeof context.env.OPENROUTER_CHAT_MODEL === "string"
+            ? context.env.OPENROUTER_CHAT_MODEL.trim()
+            : "";
+        const primaryModel = configuredModel.endsWith(":free") ? configuredModel : "google/gemma-4-31b-it:free";
+        const configuredBackups = typeof context.env.OPENROUTER_FREE_FALLBACK_MODELS === "string"
+            ? context.env.OPENROUTER_FREE_FALLBACK_MODELS.split(",").map(function (model) { return model.trim(); })
+                .filter(function (model) { return model === "openrouter/free" || model.endsWith(":free"); })
+            : [];
+        const modelQueue = [primaryModel, "openrouter/free", ...configuredBackups,
+            "nvidia/nemotron-3-ultra:free",
+            "nvidia/nemotron-3.5-lightning:free",
+            "recursive/flint-v1.1:free",
+            "z-ai/glm-5.3:free"];
+        const uniqueModels = [...new Set(modelQueue)];
         const requestNormalChat = function (model) {
             return fetch("https://openrouter.ai/api/v1/chat/completions", {
                 method: "POST",
@@ -292,11 +308,36 @@ export async function onRequestPost(context) {
                 body: JSON.stringify({ ...normalChatPayload, model: model })
             });
         };
-        // Use one shared default model for every device. The free router is only a resilience fallback.
-        let response = await requestNormalChat(context.env.OPENROUTER_CHAT_MODEL || "google/gemma-4-31b-it:free");
-        if (!response.ok && [400, 404, 408, 429, 502, 503, 504].includes(response.status)) {
-            console.error("Pinned chat model unavailable; trying free router:", response.status);
-            response = await requestNormalChat("openrouter/free");
+
+        // Try each free route until one accepts the request. A stream is only
+        // returned after a provider accepts it, so no duplicate answer is sent.
+        let response = null;
+        let lastProviderError = "";
+        const retryableStatuses = [400, 402, 404, 408, 429, 500, 502, 503, 504];
+        for (const model of uniqueModels) {
+            try {
+                const candidate = await requestNormalChat(model);
+                if (candidate.ok) {
+                    response = candidate;
+                    console.info("MiniGPT model selected:", model);
+                    break;
+                }
+                const errorText = (await candidate.text()).slice(0, 900);
+                lastProviderError = "model=" + model + " status=" + candidate.status + " " + errorText;
+                console.warn("MiniGPT model unavailable; trying next free route:", model, candidate.status);
+                if (!retryableStatuses.includes(candidate.status)) {
+                    response = candidate;
+                    break;
+                }
+            } catch (providerError) {
+                lastProviderError = String(providerError && providerError.message || providerError);
+                console.warn("MiniGPT model request failed; trying next free route:", model, lastProviderError);
+            }
+        }
+
+        if (!response) {
+            console.error("All free model routes failed:", lastProviderError);
+            return Response.json({ error: "All available free AI models are busy or temporarily unavailable. Please try again in a little while." }, { status: 503 });
         }
 
         if (!response.ok) {
