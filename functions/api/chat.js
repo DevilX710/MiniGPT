@@ -297,6 +297,15 @@ export async function onRequestPost(context) {
             "z-ai/glm-5.3:free"];
         const uniqueModels = [...new Set(modelQueue)];
         const requestNormalChat = function (model) {
+            const runtimeMessages = normalChatPayload.messages.map(function (message, index) {
+                if (index !== 0 || message.role !== "system") return message;
+                return {
+                    role: "system",
+                    content: message.content +
+                        "\\n\\nRUNTIME MODEL IDENTITY (authoritative for this request): The backend selected this route: " + model +
+                        ". If the user asks what model you are, do not invent a brand or claim to be ChatGPT, OpenAI, Liquid AI, or another provider. Say you are MiniGPT, and report this exact route identifier as the model route. If the route is openrouter/free, explain that it is OpenRouter's free model router and the underlying model may vary; do not guess the underlying model."
+                };
+            });
             return fetch("https://openrouter.ai/api/v1/chat/completions", {
                 method: "POST",
                 headers: {
@@ -305,13 +314,14 @@ export async function onRequestPost(context) {
                     "HTTP-Referer": "https://minigpt.pages.dev",
                     "X-Title": "MiniGPT"
                 },
-                body: JSON.stringify({ ...normalChatPayload, model: model })
+                body: JSON.stringify({ ...normalChatPayload, messages: runtimeMessages, model: model })
             });
         };
 
         // Try each free route until one accepts the request. A stream is only
         // returned after a provider accepts it, so no duplicate answer is sent.
         let response = null;
+        let selectedModel = "";
         let lastProviderError = "";
         const retryableStatuses = [400, 402, 404, 408, 429, 500, 502, 503, 504];
         for (const model of uniqueModels) {
@@ -319,6 +329,7 @@ export async function onRequestPost(context) {
                 const candidate = await requestNormalChat(model);
                 if (candidate.ok) {
                     response = candidate;
+                    selectedModel = model;
                     console.info("MiniGPT model selected:", model);
                     break;
                 }
@@ -327,6 +338,7 @@ export async function onRequestPost(context) {
                 console.warn("MiniGPT model unavailable; trying next free route:", model, candidate.status);
                 if (!retryableStatuses.includes(candidate.status)) {
                     response = candidate;
+                    selectedModel = model;
                     break;
                 }
             } catch (providerError) {
@@ -361,7 +373,9 @@ export async function onRequestPost(context) {
                 headers: {
                     "Content-Type": "text/event-stream; charset=utf-8",
                     "Cache-Control": "no-cache, no-transform",
-                    "X-Accel-Buffering": "no"
+                    "X-Accel-Buffering": "no",
+                    "X-MiniGPT-Model": selectedModel || "unknown",
+                    "Access-Control-Expose-Headers": "X-MiniGPT-Model"
                 }
             });
         }
@@ -400,7 +414,10 @@ export async function onRequestPost(context) {
             return Response.json({ error: "The AI returned an empty response. Please try again." }, { status: 502 });
         }
 
-        return Response.json({ reply: reply, sources: sources });
+        return Response.json(
+            { reply: reply, sources: sources, model: selectedModel || "unknown", provider: "OpenRouter" },
+            { headers: { "X-MiniGPT-Model": selectedModel || "unknown" } }
+        );
     } catch (error) {
         console.error("MiniGPT chat function error:", error && error.message ? error.message : "Unknown error");
         return Response.json({ error: "A server error occurred. Please try again." }, { status: 500 });
