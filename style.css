@@ -1280,3 +1280,56 @@ body:after{
     display:none!important;
   }
 }
+
+
+/* Premium micro-motion: subtle, quick, and lightweight */
+@keyframes mgMessageArrive{
+  from{opacity:0;transform:translateY(9px)}
+  to{opacity:1;transform:translateY(0)}
+}
+@keyframes mgCardArrive{
+  from{opacity:0;transform:translateY(8px)}
+  to{opacity:1;transform:translateY(0)}
+}
+@keyframes mgOrbBreath{
+  0%,100%{box-shadow:0 0 0 rgba(143,48,75,0),inset 0 1px rgba(255,255,255,.035)}
+  50%{box-shadow:0 0 24px rgba(143,48,75,.16),inset 0 1px rgba(255,255,255,.06)}
+}
+.welcome .welcome-orbit{
+  animation:mgOrbBreath 6s ease-in-out infinite!important;
+}
+.suggestions .suggestion{
+  animation:mgCardArrive .42s ease-out both!important;
+}
+.suggestions .suggestion:nth-child(2){animation-delay:.07s!important}
+.suggestions .suggestion:nth-child(3){animation-delay:.14s!important}
+.suggestions .suggestion:nth-child(4){animation-delay:.21s!important}
+.message{
+  animation:mgMessageArrive .24s ease-out both;
+}
+.input-box{
+  transition:border-color .22s ease,box-shadow .22s ease,background-color .22s ease;
+}
+.send-btn{
+  transition:transform .18s ease,filter .18s ease,background .18s ease;
+}
+.send-btn:active{
+  transform:scale(.93);
+  filter:brightness(1.12);
+}
+.menu-btn,.new-chat-btn,.account-btn,.attach-btn,.voice-btn{
+  transition:background .18s ease,border-color .18s ease,color .18s ease,transform .18s ease;
+}
+.menu-btn:active,.new-chat-btn:active,.account-btn:active,.attach-btn:active,.voice-btn:active{
+  transform:scale(.94);
+}
+@media(prefers-reduced-motion:reduce){
+  .welcome .welcome-orbit,
+  .suggestions .suggestion,
+  .message{
+    animation:none!important;
+  }
+  .input-box,.send-btn,.menu-btn,.new-chat-btn,.account-btn,.attach-btn,.voice-btn{
+    transition:none!important;
+  }
+}
