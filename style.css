@@ -1333,3 +1333,84 @@ body:after{
     transition:none!important;
   }
 }
+
+
+/* Extra polish: restrained hover and focus motion */
+@keyframes mgBrandFloat{
+  0%,100%{transform:translateY(0)}
+  50%{transform:translateY(-2px)}
+}
+@keyframes mgStatusPulse{
+  0%,100%{box-shadow:0 0 0 0 rgba(190,91,122,0)}
+  50%{box-shadow:0 0 0 4px rgba(190,91,122,.10)}
+}
+@keyframes mgIconShine{
+  0%{transform:translateX(-135%) rotate(18deg);opacity:0}
+  35%{opacity:.55}
+  100%{transform:translateX(135%) rotate(18deg);opacity:0}
+}
+.brand-icon{
+  animation:mgBrandFloat 5s ease-in-out infinite;
+  transform-origin:center;
+}
+.brand-status,.eyebrow-dot{
+  animation:mgStatusPulse 3.2s ease-in-out infinite;
+}
+.suggestion{
+  position:relative;
+  overflow:hidden;
+  transition:transform .2s ease,border-color .2s ease,background .2s ease,box-shadow .2s ease;
+}
+.suggestion:after{
+  content:"";
+  position:absolute;
+  top:-35%;
+  bottom:-35%;
+  left:-28%;
+  width:24%;
+  pointer-events:none;
+  background:linear-gradient(90deg,transparent,rgba(231,177,194,.075),transparent);
+  transform:translateX(-135%) rotate(18deg);
+  opacity:0;
+}
+.suggestion:hover{
+  transform:translateY(-2px);
+  box-shadow:0 8px 22px rgba(0,0,0,.18),0 0 0 1px rgba(173,72,101,.08);
+}
+.suggestion:hover:after{
+  animation:mgIconShine .65s ease-out;
+}
+.suggestion-icon{
+  transition:transform .22s ease,background .22s ease;
+}
+.suggestion:hover .suggestion-icon{
+  transform:scale(1.06) rotate(-3deg);
+  background:#321722;
+}
+.ai-core-sphere{
+  transition:transform .35s ease,filter .35s ease;
+}
+.welcome-orbit:hover .ai-core-sphere{
+  transform:scale(1.035);
+  filter:brightness(1.08);
+}
+.quick-ai-action,.retry-message-btn{
+  transition:transform .16s ease,background .16s ease,border-color .16s ease,color .16s ease;
+}
+.quick-ai-action:active,.retry-message-btn:active{
+  transform:scale(.96);
+}
+@media(max-width:700px){
+  .brand-icon{animation:none}
+  .suggestion:hover{transform:none;box-shadow:none}
+  .suggestion:hover .suggestion-icon{transform:none}
+  .suggestion:hover:after{animation:none}
+  .welcome-orbit:hover .ai-core-sphere{transform:none;filter:none}
+}
+@media(prefers-reduced-motion:reduce){
+  .brand-icon,.brand-status,.eyebrow-dot{animation:none!important}
+  .suggestion,.suggestion-icon,.ai-core-sphere,.quick-ai-action,.retry-message-btn{
+    transition:none!important;
+  }
+  .suggestion:hover:after{animation:none!important}
+}
