@@ -302,7 +302,7 @@ export async function onRequestPost(context) {
                 return {
                     role: "system",
                     content: message.content +
-                        "\\n\\nRUNTIME MODEL IDENTITY (authoritative for this request): The backend selected this route: " + model +
+                        "\n\nRUNTIME MODEL IDENTITY (authoritative for this request): The backend selected this route: " + model +
                         ". If the user asks what model you are, do not invent a brand or claim to be ChatGPT, OpenAI, Liquid AI, or another provider. Say you are MiniGPT, and report this exact route identifier as the model route. If the route is openrouter/free, explain that it is OpenRouter's free model router and the underlying model may vary; do not guess the underlying model."
                 };
             });
