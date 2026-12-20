@@ -338,8 +338,12 @@ function speakText(value, button) {
         activeSpeechButton = null;
         return;
     }
-    speech.cancel();
-    if (activeSpeechButton) activeSpeechButton.textContent = "Read aloud";
+    var wasAlreadyPlaying = !!activeSpeechButton;
+    if (wasAlreadyPlaying) {
+        speech.cancel();
+        activeSpeechButton.textContent = "Read aloud";
+        activeSpeechButton = null;
+    }
     activeSpeechUtterances = [];
     activeSpeechIndex = 0;
     var chunks = splitSpeechText(value);
@@ -392,7 +396,13 @@ function speakText(value, button) {
             activeSpeechIndex = 0;
         }
     }
-    playNextChunk();
+    if (wasAlreadyPlaying) {
+        window.setTimeout(playNextChunk, 120);
+    } else {
+        // On older iOS Safari, cancel() immediately before speak() can silently
+        // suppress the first utterance. Keep the initial call inside the tap.
+        playNextChunk();
+    }
 }
 function createMessage(role, content, modelInfo) {
     var message = document.createElement("div");
