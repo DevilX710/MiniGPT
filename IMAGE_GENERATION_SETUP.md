@@ -29,3 +29,8 @@ Cloudflare currently lists 10,000 Workers AI Neurons per day on its Workers Free
 - The generated image appears in the conversation.
 - Use **Open image to save** to open the image separately; on older iOS Safari, saving may require long-pressing the opened image.
 - Generated image pixels are not stored in local chat history, to avoid filling the iPhone's storage. The prompt and a text record remain in the conversation.
+
+
+## Triggering a fresh Pages deployment
+
+After adding `CF_ACCOUNT_ID` and `CF_API_TOKEN` as Production secrets, a new production deployment is required. If the Cloudflare dashboard does not offer a retry action, pushing a new commit to the repository's connected production branch (usually `main`) should start a fresh build automatically. Confirm that the Pages project is connected to this GitHub repository and check the Deployments page for the new build.
