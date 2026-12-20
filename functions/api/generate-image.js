@@ -62,7 +62,14 @@ export async function onRequestPost(context) {
                 return json({ error: "Cloudflare Workers AI is temporarily unavailable or its free usage allowance has been reached. Try again after the limit resets." }, 429);
             }
             if (response.status === 400) {
-                return json({ error: "Cloudflare rejected the image request. Check the prompt and Workers AI model settings. (Cloudflare error 400)" }, 502);
+                let diagnostic = details.slice(0, 1200);
+                try {
+                    const parsed = JSON.parse(details);
+                    diagnostic = JSON.stringify(parsed.errors || parsed.messages || parsed).slice(0, 1200);
+                } catch (_) {}
+                return json({
+                    error: "Cloudflare rejected the FLUX.2 Klein 9B request (HTTP 400). Details: " + (diagnostic || "No error details returned. Check Pages Function logs.")
+                }, 502);
             }
             if (response.status === 404) {
                 return json({ error: "Cloudflare could not find this Workers AI account or model. Double-check CF_ACCOUNT_ID and that Workers AI is available on this account. (Cloudflare error 404)" }, 502);
