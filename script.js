@@ -307,30 +307,92 @@ function renderAssistantMarkdown(value) {
     flushParagraph(); closeList(); return html.join('');
 }
 var activeSpeechButton = null;
+var activeSpeechUtterances = [];
+var activeSpeechIndex = 0;
+function splitSpeechText(value) {
+    var text = String(value || "").replace(/\s+/g, " ").trim();
+    var chunks = [];
+    while (text.length > 0) {
+        if (text.length <= 180) { chunks.push(text); break; }
+        var cut = 180;
+        var boundary = text.lastIndexOf(" ", cut);
+        var sentence = Math.max(text.lastIndexOf(". ", cut), text.lastIndexOf("? ", cut), text.lastIndexOf("! ", cut), text.lastIndexOf("। ", cut));
+        if (sentence > 70) boundary = sentence + 1;
+        if (boundary < 60) boundary = cut;
+        chunks.push(text.slice(0, boundary).trim());
+        text = text.slice(boundary).trim();
+    }
+    return chunks;
+}
 function speakText(value, button) {
-    if (!window.speechSynthesis || !window.SpeechSynthesisUtterance) {
-        window.alert("Speech playback is not available in this browser.");
+    var speech = window.speechSynthesis;
+    if (!speech || !window.SpeechSynthesisUtterance) {
+        window.alert("Read aloud is not supported by this browser. Try Safari's Speak Screen feature in iPhone Settings.");
         return;
     }
-    if (window.speechSynthesis.speaking && activeSpeechButton === button) {
-        window.speechSynthesis.cancel();
+    if (activeSpeechButton === button && (speech.speaking || speech.pending)) {
+        speech.cancel();
+        activeSpeechUtterances = [];
+        activeSpeechIndex = 0;
         button.textContent = "Read aloud";
         activeSpeechButton = null;
         return;
     }
-    window.speechSynthesis.cancel();
+    speech.cancel();
     if (activeSpeechButton) activeSpeechButton.textContent = "Read aloud";
-    var utterance = new SpeechSynthesisUtterance(value);
-    utterance.lang = /[\u0980-\u09FF]/.test(value) ? "bn-BD" : "en-US";
-    utterance.rate = 1;
+    activeSpeechUtterances = [];
+    activeSpeechIndex = 0;
+    var chunks = splitSpeechText(value);
+    if (!chunks.length) return;
+    var voices = [];
+    try { voices = speech.getVoices ? speech.getVoices() : []; } catch (e) {}
+    var isBangla = /[\u0980-\u09FF]/.test(value);
+    var preferred = null;
+    for (var i = 0; i < voices.length; i++) {
+        var lang = String(voices[i].lang || "").toLowerCase();
+        if (isBangla && (lang === "bn-bd" || lang.indexOf("bn-") === 0)) { preferred = voices[i]; break; }
+        if (!isBangla && (lang === "en-us" || lang === "en-gb")) { preferred = voices[i]; }
+    }
     activeSpeechButton = button;
     button.textContent = "Stop";
-    utterance.onend = function() {
-        button.textContent = "Read aloud";
-        if (activeSpeechButton === button) activeSpeechButton = null;
-    };
-    utterance.onerror = utterance.onend;
-    window.speechSynthesis.speak(utterance);
+    function playNextChunk() {
+        if (activeSpeechButton !== button || activeSpeechIndex >= chunks.length) {
+            if (activeSpeechButton === button) {
+                button.textContent = "Read aloud";
+                activeSpeechButton = null;
+                activeSpeechUtterances = [];
+                activeSpeechIndex = 0;
+            }
+            return;
+        }
+        var utterance = new SpeechSynthesisUtterance(chunks[activeSpeechIndex]);
+        utterance.lang = isBangla ? "bn-BD" : "en-US";
+        if (preferred) utterance.voice = preferred;
+        utterance.rate = 0.95;
+        activeSpeechUtterances.push(utterance);
+        utterance.onend = function() {
+            if (activeSpeechButton !== button) return;
+            activeSpeechIndex++;
+            playNextChunk();
+        };
+        utterance.onerror = function() {
+            if (activeSpeechButton !== button) return;
+            button.textContent = "Read aloud";
+            activeSpeechButton = null;
+            activeSpeechUtterances = [];
+            activeSpeechIndex = 0;
+        };
+        try {
+            speech.speak(utterance);
+            if (speech.paused && speech.resume) speech.resume();
+        } catch (e) {
+            button.textContent = "Read aloud";
+            activeSpeechButton = null;
+            activeSpeechUtterances = [];
+            activeSpeechIndex = 0;
+        }
+    }
+    playNextChunk();
 }
 function createMessage(role, content, modelInfo) {
     var message = document.createElement("div");
