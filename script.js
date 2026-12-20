@@ -341,7 +341,7 @@ function createMessage(role, content, modelInfo) {
     if (role === "assistant" && modelInfo) {
         var modelTag = document.createElement("span");
         modelTag.className = "message-model-tag";
-        modelTag.textContent = "Model used · " + String(modelInfo).slice(0, 90);
+        modelTag.textContent = String(modelInfo).slice(0, 110);
         modelTag.setAttribute("title", "Model identifier reported by the AI provider");
         label.appendChild(modelTag);
     }
@@ -581,7 +581,10 @@ async function sendMessage(text) {
             if (sourceLines.length) finalReply += "\n\n**Sources**\n" + sourceLines.join("\n");
         }
         hideTyping();
-        var modelLabel = selectedUnderlyingModel || (response.headers && response.headers.get ? response.headers.get("X-MiniGPT-Model") : "") || "";
+        var routeLabel = response.headers && response.headers.get ? response.headers.get("X-MiniGPT-Model") : "";
+        var modelLabel = selectedUnderlyingModel
+            ? "Model used · " + selectedUnderlyingModel
+            : (routeLabel ? "Route used · " + routeLabel : "");
         conversation.push({ role: "assistant", content: finalReply, model: modelLabel });
         createMessage("assistant", finalReply, modelLabel);
         saveHistory();
