@@ -791,27 +791,22 @@ async function generateImage(prompt) {
         }
 
         hideTyping();
-        var imageMessage = createMessage("assistant", "Created with FLUX.1 Schnell.", "Image model · FLUX.1 Schnell");
+        var imageMessage = createMessage("assistant", "");
         var bubble = imageMessage.querySelector(".message-content");
+        var imageLink = document.createElement("a");
+        imageLink.href = data.image;
+        imageLink.target = "_blank";
+        imageLink.rel = "noopener";
+        imageLink.setAttribute("aria-label", "Open generated image");
         var image = document.createElement("img");
         image.className = "message-image generated-image";
         image.src = data.image;
         image.alt = "AI-generated image: " + prompt.slice(0, 180);
         image.loading = "eager";
-        bubble.appendChild(image);
+        imageLink.appendChild(image);
+        bubble.appendChild(imageLink);
 
-        var openLink = document.createElement("a");
-        openLink.className = "generated-image-open";
-        openLink.href = data.image;
-        openLink.target = "_blank";
-        openLink.rel = "noopener";
-        openLink.textContent = "Open image to save ↗";
-        bubble.appendChild(openLink);
-
-        conversation.push({
-            role: "assistant",
-            content: "Generated an image with FLUX.1 Schnell. The image preview is not stored in chat history."
-        });
+        conversation.push({ role: "assistant", content: "" });
         saveHistory();
         scrollToBottom();
     } catch (error) {
