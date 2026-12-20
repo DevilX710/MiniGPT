@@ -332,12 +332,19 @@ function speakText(value, button) {
     utterance.onerror = utterance.onend;
     window.speechSynthesis.speak(utterance);
 }
-function createMessage(role, content) {
+function createMessage(role, content, modelInfo) {
     var message = document.createElement("div");
     message.className = "message " + role;
     var label = document.createElement("div");
     label.className = "message-label";
     label.textContent = role === "user" ? "You" : "✦ MiniGPT";
+    if (role === "assistant" && modelInfo) {
+        var modelTag = document.createElement("span");
+        modelTag.className = "message-model-tag";
+        modelTag.textContent = "Model used · " + String(modelInfo).slice(0, 90);
+        modelTag.setAttribute("title", "Model identifier reported by the AI provider");
+        label.appendChild(modelTag);
+    }
     var bubble = document.createElement("div");
     bubble.className = "message-content";
     var messageText = getMessageText(content);
@@ -477,6 +484,7 @@ async function sendMessage(text) {
 
         var data;
         var finalReply = "";
+        var selectedUnderlyingModel = "";
         var responseType = response.headers && response.headers.get ? (response.headers.get("content-type") || "") : "";
         if (responseType.indexOf("text/event-stream") !== -1 && response.body && response.body.getReader && window.TextDecoder) {
             // Stream text into a lightweight temporary bubble. Final Markdown/actions
@@ -517,6 +525,7 @@ async function sendMessage(text) {
                         if (eventData === "[DONE]") { streamFinished = true; break; }
                         try {
                             var chunkData = JSON.parse(eventData);
+                            if (typeof chunkData.model === "string" && chunkData.model) selectedUnderlyingModel = chunkData.model;
                             if (chunkData.error) throw new Error(chunkData.error.message || "The stream failed.");
                             var delta = chunkData.choices && chunkData.choices[0] && chunkData.choices[0].delta;
                             var piece = delta && delta.content;
@@ -545,6 +554,7 @@ async function sendMessage(text) {
                     if (!tailData || tailData === "[DONE]") return;
                     try {
                         var tailChunk = JSON.parse(tailData);
+                        if (typeof tailChunk.model === "string" && tailChunk.model) selectedUnderlyingModel = tailChunk.model;
                         var tailDelta = tailChunk.choices && tailChunk.choices[0] && tailChunk.choices[0].delta;
                         if (tailDelta && typeof tailDelta.content === "string") finalReply += tailDelta.content;
                     } catch (ignore) {}
@@ -552,12 +562,13 @@ async function sendMessage(text) {
             }
             if (liveMessage.parentNode) liveMessage.parentNode.removeChild(liveMessage);
             if (!finalReply.trim()) throw new Error("The AI returned an empty response. Please try again.");
-            data = { reply: finalReply, sources: [] };
+            data = { reply: finalReply, sources: [], model: selectedUnderlyingModel };
         } else {
             // JSON fallback keeps older browsers and non-streaming SAGE responses compatible.
             data = await response.json();
             if (!data.reply) throw new Error("The AI returned an empty response.");
             finalReply = data.reply;
+            selectedUnderlyingModel = typeof data.model === "string" ? data.model : "";
         }
         if (Array.isArray(data.sources) && data.sources.length) {
             var sourceLines = data.sources.slice(0, 8).map(function(source) {
@@ -570,8 +581,9 @@ async function sendMessage(text) {
             if (sourceLines.length) finalReply += "\n\n**Sources**\n" + sourceLines.join("\n");
         }
         hideTyping();
-        conversation.push({ role: "assistant", content: finalReply });
-        createMessage("assistant", finalReply);
+        var modelLabel = selectedUnderlyingModel || (response.headers && response.headers.get ? response.headers.get("X-MiniGPT-Model") : "") || "";
+        conversation.push({ role: "assistant", content: finalReply, model: modelLabel });
+        createMessage("assistant", finalReply, modelLabel);
         saveHistory();
         scrollToBottom();
     } catch (error) {
@@ -653,7 +665,7 @@ function loadChat(chatId) {
         window.scrollTo(0, 0);
     } else {
         welcome.style.display = "none";
-        conversation.forEach(function(message) { createMessage(message.role, message.content); });
+        conversation.forEach(function(message) { createMessage(message.role, message.content, message.model || ""); });
         scrollToBottom();
     }
     renderHistory();
