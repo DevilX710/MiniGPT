@@ -38,8 +38,7 @@ export async function onRequestPost(context) {
             {
                 method: "POST",
                 headers: {
-                    "Authorization": "Bearer " + apiToken,
-                    "Content-Type": "multipart/form-data"
+                    "Authorization": "Bearer " + apiToken
                 },
                 body: (function () {
                     const form = new FormData();
