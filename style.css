@@ -1414,3 +1414,28 @@ body:after{
   }
   .suggestion:hover:after{animation:none!important}
 }
+
+
+/* Small, quiet model provenance label */
+.message-model-tag {
+    display: inline-block;
+    margin-left: 8px;
+    padding: 2px 7px;
+    border: 1px solid rgba(164, 65, 96, .28);
+    border-radius: 999px;
+    color: rgba(220, 166, 183, .78);
+    background: rgba(112, 36, 62, .12);
+    font-size: 10px;
+    font-weight: 500;
+    line-height: 1.5;
+    vertical-align: middle;
+    letter-spacing: .01em;
+}
+@media (max-width: 480px) {
+    .message-model-tag {
+        display: block;
+        width: fit-content;
+        margin: 4px 0 0;
+        font-size: 9px;
+    }
+}
