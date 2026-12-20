@@ -34,19 +34,14 @@ export async function onRequestPost(context) {
         const response = await fetch(
             "https://api.cloudflare.com/client/v4/accounts/" +
                 encodeURIComponent(accountId) +
-                "/ai/run/@cf/black-forest-labs/flux-2-klein-9b",
+                "/ai/run/@cf/leonardo/lucid-origin",
             {
                 method: "POST",
                 headers: {
-                    "Authorization": "Bearer " + apiToken
+                    "Authorization": "Bearer " + apiToken,
+                    "Content-Type": "application/json"
                 },
-                body: (function () {
-                    const form = new FormData();
-                    form.append("prompt", finalPrompt);
-                    form.append("width", "1024");
-                    form.append("height", "1024");
-                    return form;
-                })(),
+                body: JSON.stringify({ prompt: finalPrompt }),
                 signal: context.request.signal
             }
         );
@@ -68,7 +63,7 @@ export async function onRequestPost(context) {
                     diagnostic = JSON.stringify(parsed.errors || parsed.messages || parsed).slice(0, 1200);
                 } catch (_) {}
                 return json({
-                    error: "Cloudflare rejected the FLUX.2 Klein 9B request (HTTP 400). Details: " + (diagnostic || "No error details returned. Check Pages Function logs.")
+                    error: "Cloudflare rejected the Lucid Origin request (HTTP 400). Details: " + (diagnostic || "No error details returned. Check Pages Function logs.")
                 }, 502);
             }
             if (response.status === 404) {
@@ -84,7 +79,7 @@ export async function onRequestPost(context) {
             return json({ error: "The image service returned no picture. Please try a different description." }, 502);
         }
 
-        return json({ image: "data:image/jpeg;base64," + image, model: "@cf/black-forest-labs/flux-2-klein-9b" });
+        return json({ image: "data:image/jpeg;base64," + image, model: "@cf/leonardo/lucid-origin" });
     } catch (error) {
         if (error && error.name === "AbortError") {
             return json({ error: "Image generation was stopped." }, 499);
