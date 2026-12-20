@@ -528,6 +528,8 @@ function setLoading(state) {
 function isImageGenerationRequest(text) {
     var value = (text || "").toLowerCase().trim();
     if (!value) return false;
+    if (/^(how|what|why|where|when)\b/.test(value) || /\b(how do i|how can i|explain|steps to)\b/.test(value)) return false;
+    if (/(ছবি|চিত্র)/.test(value) && /(বানাও|তৈরি করো|আঁকো|জেনারেট)/.test(value)) return true;
     var generationVerb = /\b(generate|create|draw|paint|illustrate|render|design|make|produce)\b/.test(value);
     var imageNoun = /\b(image|picture|photo|artwork|illustration|wallpaper|poster|logo|avatar|portrait|thumbnail|cover art)\b/.test(value);
     var imagePhrase = /\b(an? image|a picture|a photo|some artwork|an illustration|a wallpaper|a poster|a logo|an avatar|a portrait)\b/.test(value);
