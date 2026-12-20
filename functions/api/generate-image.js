@@ -39,9 +39,7 @@ export async function onRequestPost(context) {
                 },
                 body: JSON.stringify({
                     prompt: prompt,
-                    width: 1024,
-                    height: 1024,
-                    num_steps: 4
+                    steps: 4
                 }),
                 signal: context.request.signal
             }
