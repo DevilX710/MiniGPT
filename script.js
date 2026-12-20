@@ -25,8 +25,6 @@ var attachImageBtn = document.getElementById("attachImageBtn");
 var imagePreview = document.getElementById("imagePreview");
 var imagePreviewImg = document.getElementById("imagePreviewImg");
 var removeImageBtn = document.getElementById("removeImageBtn");
-var imageGenBtn = document.getElementById("imageGenBtn");
-var imageGenerationMode = false;
 var selectedImage = null;
 
 var conversation = [];
@@ -527,9 +525,19 @@ function setLoading(state) {
         : (state ? "…" : '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V5M6 11l6-6 6 6"/></svg>');
 }
 
+function isImageGenerationRequest(text) {
+    var value = (text || "").toLowerCase().trim();
+    if (!value) return false;
+    var generationVerb = /\b(generate|create|draw|paint|illustrate|render|design|make|produce)\b/.test(value);
+    var imageNoun = /\b(image|picture|photo|artwork|illustration|wallpaper|poster|logo|avatar|portrait|thumbnail|cover art)\b/.test(value);
+    var imagePhrase = /\b(an? image|a picture|a photo|some artwork|an illustration|a wallpaper|a poster|a logo|an avatar|a portrait)\b/.test(value);
+    var explicitPictureOf = /\b(picture|image|photo|illustration|artwork) of\b/.test(value) && /\b(make|create|generate|draw|show me|give me)\b/.test(value);
+    return (generationVerb && imageNoun) || (generationVerb && imagePhrase) || explicitPictureOf;
+}
+
 async function sendMessage(text) {
     text = text.trim();
-    if (imageGenerationMode) return generateImage(text);
+    if (!selectedImage && isImageGenerationRequest(text)) return generateImage(text);
     if ((!text && !selectedImage) || isLoading) return;
     if (!text && selectedImage) text = "What is in this image?";
     var userContent = selectedImage ? [{ type: "text", text: text }, { type: "image_url", image_url: { url: selectedImage } }] : text;
@@ -819,23 +827,6 @@ async function generateImage(prompt) {
     }
 }
 
-if (imageGenBtn) {
-    imageGenBtn.addEventListener("click", function() {
-        if (isLoading) return;
-        if (selectedImage) {
-            window.alert("Remove the attached photo before switching to image creation.");
-            return;
-        }
-        imageGenerationMode = !imageGenerationMode;
-        imageGenBtn.classList.toggle("active", imageGenerationMode);
-        imageGenBtn.setAttribute("aria-pressed", imageGenerationMode ? "true" : "false");
-        imageGenBtn.setAttribute("aria-label", imageGenerationMode ? "Turn off image creation" : "Create an image");
-        messageInput.placeholder = imageGenerationMode
-            ? "Describe the picture you want MiniGPT to create..."
-            : "Ask anything, explore an idea...";
-        messageInput.focus();
-    });
-}
 
 sendBtn.addEventListener("click", function() {
     if (isLoading) {
