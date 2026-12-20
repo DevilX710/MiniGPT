@@ -546,7 +546,7 @@ function isImageRefinementRequest(text) {
 
 async function sendMessage(text) {
     text = text.trim();
-    if (!selectedImage && isImageRefinementRequest(text)) return generateImage("Create a revised image based on this original request: " + lastGeneratedImagePrompt + ". User feedback on the previous result: " + text + ". Improve the likeness and follow the feedback closely. If a real public figure is named in the original request, prioritize recognizable facial features and appearance.");
+    if (!selectedImage && isImageRefinementRequest(text)) return generateImage("Create a revised image based on this original request: " + lastGeneratedImagePrompt + ". User feedback on the previous result: " + text + ". Improve the likeness and follow the feedback closely. If a real public figure is named in the original request, prioritize recognizable facial features and appearance.", text, lastGeneratedImagePrompt);
     if (!selectedImage && isImageGenerationRequest(text)) return generateImage(text);
     if ((!text && !selectedImage) || isLoading) return;
     if (!text && selectedImage) text = "What is in this image?";
@@ -767,7 +767,7 @@ function loadChat(chatId) {
     renderHistory();
 }
 
-async function generateImage(prompt) {
+async function generateImage(prompt, displayPrompt, originalPrompt) {
     prompt = (prompt || "").trim();
     if (!prompt || isLoading) return;
     if (selectedImage) {
@@ -776,8 +776,8 @@ async function generateImage(prompt) {
     }
 
     welcome.style.display = "none";
-    createMessage("user", prompt);
-    conversation.push({ role: "user", content: prompt });
+    createMessage("user", displayPrompt || prompt);
+    conversation.push({ role: "user", content: displayPrompt || prompt });
     messageInput.value = "";
     messageInput.style.height = "25px";
     saveDraft();
@@ -799,7 +799,7 @@ async function generateImage(prompt) {
         }
 
         hideTyping();
-        lastGeneratedImagePrompt = prompt;
+        lastGeneratedImagePrompt = originalPrompt || prompt;
         var imageMessage = createMessage("assistant", "");
         var bubble = imageMessage.querySelector(".message-content");
         var imageLink = document.createElement("a");
