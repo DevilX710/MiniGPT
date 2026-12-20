@@ -22,6 +22,10 @@ export async function onRequestPost(context) {
         catch (_) { return json({ error: "Please enter a description for your image." }, 400); }
 
         const prompt = typeof body.prompt === "string" ? body.prompt.trim() : "";
+        const isRonaldoRequest = /\\b(cristiano\\s+ronaldo|cr7|ronaldo)\\b/i.test(prompt);
+        const finalPrompt = isRonaldoRequest
+            ? prompt + ". The subject must clearly and recognizably be Cristiano Ronaldo, the Portuguese footballer, not a generic player. Prioritize his recognizable real facial likeness. If a football shirt is visible, use the correct number 7, never 11. Keep the face clear, realistic and anatomically natural."
+            : prompt;
         if (!prompt) return json({ error: "Please describe the image you want to create." }, 400);
         if (prompt.length > 1200) {
             return json({ error: "Please keep image descriptions under 1,200 characters." }, 400);
@@ -38,7 +42,7 @@ export async function onRequestPost(context) {
                     "Content-Type": "application/json"
                 },
                 body: JSON.stringify({
-                    prompt: prompt,
+                    prompt: finalPrompt,
                     steps: 4
                 }),
                 signal: context.request.signal
