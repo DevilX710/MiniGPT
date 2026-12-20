@@ -24,7 +24,7 @@ export async function onRequestPost(context) {
         const prompt = typeof body.prompt === "string" ? body.prompt.trim() : "";
         const isRonaldoRequest = /\\b(cristiano\\s+ronaldo|cr7|ronaldo)\\b/i.test(prompt);
         const finalPrompt = isRonaldoRequest
-            ? prompt + ". The subject must clearly and recognizably be Cristiano Ronaldo, the Portuguese footballer, not a generic player. Prioritize his recognizable real facial likeness. If a football shirt is visible, use the correct number 7, never 11. Keep the face clear, realistic and anatomically natural."
+            ? prompt + ". The subject must clearly and recognizably be Cristiano Ronaldo, the Portuguese footballer, not a generic player. Prioritize his recognizable real facial likeness. If a football shirt is visible, use the correct number 7, never 11. Keep the face clear and realistic. Show both hands clearly with anatomically correct human proportions, five distinct fingers on each visible hand, natural finger joints and realistic thumbs; no fused, extra, missing, twisted or duplicated fingers. Keep wrists and arms naturally connected and posed."
             : prompt;
         if (!prompt) return json({ error: "Please describe the image you want to create." }, 400);
         if (prompt.length > 1200) {
