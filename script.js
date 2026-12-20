@@ -28,6 +28,7 @@ var removeImageBtn = document.getElementById("removeImageBtn");
 var selectedImage = null;
 
 var conversation = [];
+var lastGeneratedImagePrompt = "";
 var isLoading = false;
 var activeChatController = null;
 var STORAGE_KEY = "minigpt_chats";
@@ -537,8 +538,15 @@ function isImageGenerationRequest(text) {
     return (generationVerb && imageNoun) || (generationVerb && imagePhrase) || explicitPictureOf;
 }
 
+function isImageRefinementRequest(text) {
+    var value = (text || "").toLowerCase().trim();
+    if (!value || !lastGeneratedImagePrompt) return false;
+    return /\b(doesn.t look like|does not look like|doesn.t resemble|not realistic|make it more|make him look|make her look|change the|improve (it|this)|try again|another version|more realistic|wrong face|wrong person|not (quite )?right|i don.t like (it|this)|looks nothing like)\b/.test(value);
+}
+
 async function sendMessage(text) {
     text = text.trim();
+    if (!selectedImage && isImageRefinementRequest(text)) return generateImage("Create a revised image based on this original request: " + lastGeneratedImagePrompt + ". User feedback on the previous result: " + text + ". Improve the likeness and follow the feedback closely. If a real public figure is named in the original request, prioritize recognizable facial features and appearance.");
     if (!selectedImage && isImageGenerationRequest(text)) return generateImage(text);
     if ((!text && !selectedImage) || isLoading) return;
     if (!text && selectedImage) text = "What is in this image?";
@@ -791,6 +799,7 @@ async function generateImage(prompt) {
         }
 
         hideTyping();
+        lastGeneratedImagePrompt = prompt;
         var imageMessage = createMessage("assistant", "");
         var bubble = imageMessage.querySelector(".message-content");
         var imageLink = document.createElement("a");
