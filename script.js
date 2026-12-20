@@ -25,6 +25,8 @@ var attachImageBtn = document.getElementById("attachImageBtn");
 var imagePreview = document.getElementById("imagePreview");
 var imagePreviewImg = document.getElementById("imagePreviewImg");
 var removeImageBtn = document.getElementById("removeImageBtn");
+var imageGenBtn = document.getElementById("imageGenBtn");
+var imageGenerationMode = false;
 var selectedImage = null;
 
 var conversation = [];
@@ -527,6 +529,7 @@ function setLoading(state) {
 
 async function sendMessage(text) {
     text = text.trim();
+    if (imageGenerationMode) return generateImage(text);
     if ((!text && !selectedImage) || isLoading) return;
     if (!text && selectedImage) text = "What is in this image?";
     var userContent = selectedImage ? [{ type: "text", text: text }, { type: "image_url", image_url: { url: selectedImage } }] : text;
@@ -744,6 +747,94 @@ function loadChat(chatId) {
         scrollToBottom();
     }
     renderHistory();
+}
+
+async function generateImage(prompt) {
+    prompt = (prompt || "").trim();
+    if (!prompt || isLoading) return;
+    if (selectedImage) {
+        window.alert("Remove the attached photo before creating a new image.");
+        return;
+    }
+
+    welcome.style.display = "none";
+    createMessage("user", prompt);
+    conversation.push({ role: "user", content: prompt });
+    messageInput.value = "";
+    messageInput.style.height = "25px";
+    saveDraft();
+    saveHistory();
+    activeChatController = typeof AbortController !== "undefined" ? new AbortController() : null;
+    setLoading(true);
+    showTyping();
+
+    try {
+        var response = await fetch("/api/generate-image", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ prompt: prompt }),
+            signal: activeChatController ? activeChatController.signal : undefined
+        });
+        var data = await response.json().catch(function() { return {}; });
+        if (!response.ok || !data.image) {
+            throw new Error(data.error || "Image generation failed. Please try again.");
+        }
+
+        hideTyping();
+        var imageMessage = createMessage("assistant", "Created with FLUX.1 Schnell.", "Image model · FLUX.1 Schnell");
+        var bubble = imageMessage.querySelector(".message-content");
+        var image = document.createElement("img");
+        image.className = "message-image generated-image";
+        image.src = data.image;
+        image.alt = "AI-generated image: " + prompt.slice(0, 180);
+        image.loading = "eager";
+        bubble.appendChild(image);
+
+        var openLink = document.createElement("a");
+        openLink.className = "generated-image-open";
+        openLink.href = data.image;
+        openLink.target = "_blank";
+        openLink.rel = "noopener";
+        openLink.textContent = "Open image to save ↗";
+        bubble.appendChild(openLink);
+
+        conversation.push({
+            role: "assistant",
+            content: "Generated an image with FLUX.1 Schnell. The image preview is not stored in chat history."
+        });
+        saveHistory();
+        scrollToBottom();
+    } catch (error) {
+        hideTyping();
+        var message = error && error.name === "AbortError"
+            ? "Image generation was stopped."
+            : "Sorry! " + (error && error.message ? error.message : "Image generation failed.");
+        conversation.push({ role: "assistant", content: message });
+        createMessage("assistant", message);
+        saveHistory();
+        scrollToBottom();
+    } finally {
+        activeChatController = null;
+        setLoading(false);
+    }
+}
+
+if (imageGenBtn) {
+    imageGenBtn.addEventListener("click", function() {
+        if (isLoading) return;
+        if (selectedImage) {
+            window.alert("Remove the attached photo before switching to image creation.");
+            return;
+        }
+        imageGenerationMode = !imageGenerationMode;
+        imageGenBtn.classList.toggle("active", imageGenerationMode);
+        imageGenBtn.setAttribute("aria-pressed", imageGenerationMode ? "true" : "false");
+        imageGenBtn.setAttribute("aria-label", imageGenerationMode ? "Turn off image creation" : "Create an image");
+        messageInput.placeholder = imageGenerationMode
+            ? "Describe the picture you want MiniGPT to create..."
+            : "Ask anything, explore an idea...";
+        messageInput.focus();
+    });
 }
 
 sendBtn.addEventListener("click", function() {
