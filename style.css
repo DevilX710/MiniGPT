@@ -1487,31 +1487,7 @@ body:after{animation:mgAmbientDrift 24s ease-in-out infinite alternate-reverse}
 }
 
 
-/* Image creation mode and generated image presentation */
-.image-gen-btn{
-  width:40px;
-  height:40px;
-  min-width:40px;
-  display:flex;
-  align-items:center;
-  justify-content:center;
-  border:1px solid rgba(177,78,108,.24);
-  border-radius:12px;
-  color:#c98da1;
-  background:rgba(111,37,61,.12);
-  cursor:pointer;
-  flex:0 0 auto;
-  transition:background .18s ease,border-color .18s ease,color .18s ease,transform .18s ease,box-shadow .18s ease;
-  -webkit-tap-highlight-color:transparent;
-}
-.image-gen-btn svg{width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
-.image-gen-btn:hover,.image-gen-btn.active{
-  color:#f0c5d3;
-  border-color:rgba(205,105,137,.65);
-  background:rgba(127,43,72,.3);
-  box-shadow:0 0 18px rgba(143,48,75,.16);
-}
-.image-gen-btn:active{transform:scale(.94)}
+/* Generated image presentation */
 .generated-image{
   display:block;
   width:100%;
@@ -1533,9 +1509,6 @@ body:after{animation:mgAmbientDrift 24s ease-in-out infinite alternate-reverse}
 }
 .generated-image-open:hover{color:#f0c5d3}
 @media(max-width:480px){
-  .image-gen-btn{width:38px;height:38px;min-width:38px;border-radius:11px}
   .generated-image{border-radius:11px}
 }
-@media(prefers-reduced-motion:reduce){
-  .image-gen-btn{transition:none}
-}
+
