@@ -34,17 +34,19 @@ export async function onRequestPost(context) {
         const response = await fetch(
             "https://api.cloudflare.com/client/v4/accounts/" +
                 encodeURIComponent(accountId) +
-                "/ai/run/@cf/black-forest-labs/flux-1-schnell",
+                "/ai/run/@cf/black-forest-labs/flux-2-klein-9b",
             {
                 method: "POST",
                 headers: {
-                    "Authorization": "Bearer " + apiToken,
-                    "Content-Type": "application/json"
+                    "Authorization": "Bearer " + apiToken
                 },
-                body: JSON.stringify({
-                    prompt: finalPrompt,
-                    steps: 4
-                }),
+                body: (function () {
+                    const form = new FormData();
+                    form.append("prompt", finalPrompt);
+                    form.append("width", "1024");
+                    form.append("height", "1024");
+                    return form;
+                })(),
                 signal: context.request.signal
             }
         );
@@ -75,7 +77,7 @@ export async function onRequestPost(context) {
             return json({ error: "The image service returned no picture. Please try a different description." }, 502);
         }
 
-        return json({ image: "data:image/jpeg;base64," + image, model: "@cf/black-forest-labs/flux-1-schnell" });
+        return json({ image: "data:image/jpeg;base64," + image, model: "@cf/black-forest-labs/flux-2-klein-9b" });
     } catch (error) {
         if (error && error.name === "AbortError") {
             return json({ error: "Image generation was stopped." }, 499);
