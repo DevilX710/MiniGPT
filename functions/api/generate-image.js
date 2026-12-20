@@ -49,14 +49,21 @@ export async function onRequestPost(context) {
 
         if (!response.ok) {
             const details = await response.text().catch(function () { return ""; });
-            console.error("Workers AI image request failed:", response.status, details.slice(0, 500));
+            console.error("Workers AI image request failed:", response.status, details.slice(0, 1000));
+
             if (response.status === 401 || response.status === 403) {
-                return json({ error: "Cloudflare rejected the image-generation credentials. Please check the Workers AI API token permissions." }, 502);
+                return json({ error: "Cloudflare rejected the image-generation credentials. Check that CF_API_TOKEN is a Workers AI API token with permission to run Workers AI models, and that CF_ACCOUNT_ID belongs to the same account." }, 502);
             }
-            if (response.status === 429 || response.status === 402) {
-                return json({ error: "MiniGPT has reached a free image-generation limit or the service is busy. Please try again after the limit resets." }, 429);
+            if (response.status === 402 || response.status === 429) {
+                return json({ error: "Cloudflare Workers AI is temporarily unavailable or its free usage allowance has been reached. Try again after the limit resets." }, 429);
             }
-            return json({ error: "The image service could not generate this picture right now. Please try again later." }, 502);
+            if (response.status === 400) {
+                return json({ error: "Cloudflare rejected the image request. Check the prompt and Workers AI model settings. (Cloudflare error 400)" }, 502);
+            }
+            if (response.status === 404) {
+                return json({ error: "Cloudflare could not find this Workers AI account or model. Double-check CF_ACCOUNT_ID and that Workers AI is available on this account. (Cloudflare error 404)" }, 502);
+            }
+            return json({ error: "Cloudflare image generation failed (HTTP " + response.status + "). Check the Pages Function logs for the detailed Cloudflare error, then try again." }, 502);
         }
 
         const data = await response.json().catch(function () { return {}; });
