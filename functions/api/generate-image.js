@@ -79,14 +79,40 @@ export async function onRequestPost(context) {
             return json({ error: "Cloudflare image generation failed (HTTP " + response.status + "). Check the Pages Function logs for the detailed Cloudflare error, then try again." }, 502);
         }
 
-        const data = await response.json().catch(function () { return {}; });
-        const image = data && data.result && data.result.image;
-        if (!data.success || typeof image !== "string" || !image) {
-            console.error("Workers AI returned no image:", JSON.stringify(data.errors || []).slice(0, 500));
-            return json({ error: "The image service returned no picture. Please try a different description." }, 502);
+        const contentType = (response.headers.get("content-type") || "").toLowerCase();
+        let imageDataUrl = "";
+
+        // Phoenix may return the generated picture as raw JPEG/PNG bytes,
+        // rather than the JSON { result: { image: "..." } } envelope.
+        if (contentType.indexOf("image/") === 0) {
+            const bytes = new Uint8Array(await response.arrayBuffer());
+            let binary = "";
+            const chunkSize = 0x8000;
+            for (let offset = 0; offset < bytes.length; offset += chunkSize) {
+                binary += String.fromCharCode.apply(null, bytes.subarray(offset, offset + chunkSize));
+            }
+            if (bytes.length) {
+                imageDataUrl = "data:" + contentType.split(";")[0] + ";base64," + btoa(binary);
+            }
+        } else {
+            const data = await response.json().catch(function () { return {}; });
+            let image = data && data.result && data.result.image;
+            if (typeof image === "string" && image) {
+                imageDataUrl = image.indexOf("data:image/") === 0
+                    ? image
+                    : "data:image/jpeg;base64," + image;
+            }
+            if (!imageDataUrl) {
+                console.error("Workers AI returned no image. Content-Type:", contentType,
+                    "Response:", JSON.stringify(data).slice(0, 1200));
+            }
         }
 
-        return json({ image: "data:image/jpeg;base64," + image, model: "@cf/leonardo/phoenix-1.0" });
+        if (!imageDataUrl) {
+            return json({ error: "Cloudflare completed the request but returned an image format MiniGPT could not read. Please try again." }, 502);
+        }
+
+        return json({ image: imageDataUrl, model: "@cf/leonardo/phoenix-1.0" });
     } catch (error) {
         if (error && error.name === "AbortError") {
             return json({ error: "Image generation was stopped." }, 499);
