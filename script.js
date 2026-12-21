@@ -535,7 +535,15 @@ function isImageGenerationRequest(text) {
     var imageNoun = /\b(image|picture|photo|artwork|illustration|wallpaper|poster|logo|avatar|portrait|thumbnail|cover art)\b/.test(value);
     var imagePhrase = /\b(an? image|a picture|a photo|some artwork|an illustration|a wallpaper|a poster|a logo|an avatar|a portrait)\b/.test(value);
     var explicitPictureOf = /\b(picture|image|photo|illustration|artwork) of\b/.test(value) && /\b(make|create|generate|draw|show me|give me)\b/.test(value);
-    return (generationVerb && imageNoun) || (generationVerb && imagePhrase) || explicitPictureOf;
+
+    // People often paste a visual prompt as a plain description (without
+    // saying "generate an image"). Recognize common image-style descriptors
+    // so these prompts go to the image endpoint instead of web search.
+    var visualStyleIntent = /\b(photorealistic|realistic photography|cinematic photography|digital art|concept art|oil painting|watercolor|watercolour|anime style|3d render|3d art|pixel art|vector art|studio lighting|cinematic lighting|macro photography|portrait photography|product photography|illustration style)\b/.test(value);
+    var promptLikeDescription = /^(a|an|the)\s+.{8,}/.test(value);
+
+    return (generationVerb && imageNoun) || (generationVerb && imagePhrase) ||
+        explicitPictureOf || (visualStyleIntent && promptLikeDescription);
 }
 
 function isImageRefinementRequest(text) {
